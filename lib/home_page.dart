@@ -37,6 +37,7 @@ class _HomePageState extends State<HomePage> {
         title: title,
         url: url,
         type: type!,
+        subjectId: 1,
       );
 
       debugPrint('Title: $title, URL: $url, Type: $type');
@@ -184,7 +185,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 28),
                   DropdownButtonFormField<String>(
-                    value: _selectedType,
+                    initialValue: _selectedType,
                     decoration: InputDecoration(
                       labelText: 'Type',
                       hintText: 'Select item type',

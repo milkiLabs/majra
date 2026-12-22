@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lessons_tracker/home_page.dart';
 import 'package:lessons_tracker/library_page.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lessons_tracker/subject_page.dart';
 
 // GoRouter configuration
 final router = GoRouter(
@@ -20,6 +21,18 @@ final router = GoRouter(
             GoRoute(
               path: '/library',
               builder: (context, state) => LibraryPage(),
+              routes: [
+                GoRoute(
+                  path: ':subjectId',
+                  builder: (context, state) {
+                    final subjectId = int.parse(
+                      state.pathParameters['subjectId']!,
+                    );
+
+                    return SubjectPage(subjectId: subjectId);
+                  },
+                ),
+              ],
             ),
           ],
         ),

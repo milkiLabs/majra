@@ -4,15 +4,34 @@ import 'package:path_provider/path_provider.dart';
 
 part 'database.g.dart';
 
-class Resources extends Table {
+class Subjects extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get title => text()();
-  TextColumn get url => text()();
-  // TODO: make it enum?
-  TextColumn get type => text()();
+  TextColumn get name => text().unique()();
 }
 
-@DriftDatabase(tables: [Resources])
+class Resources extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  // TODO: make title and url unique on db level?
+  TextColumn get title => text()();
+  TextColumn get url => text()();
+  TextColumn get type => text()();
+
+  IntColumn get subjectId => integer().references(Subjects, #id)();
+}
+
+class Tags extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+}
+
+class ResourceTags extends Table {
+  IntColumn get resourceId => integer().references(Resources, #id)();
+  IntColumn get tagId => integer().references(Tags, #id)();
+  @override
+  Set<Column> get primaryKey => {resourceId, tagId};
+}
+
+@DriftDatabase(tables: [Resources, Subjects, Tags, ResourceTags])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
@@ -32,13 +51,44 @@ class AppDatabase extends _$AppDatabase {
     required String title,
     required String url,
     required String type,
+    required int subjectId,
   }) {
-    return into(resources)
-        .insert(ResourcesCompanion.insert(title: title, url: url, type: type));
+    return into(resources).insert(
+      ResourcesCompanion.insert(
+        title: title,
+        url: url,
+        type: type,
+        subjectId: subjectId,
+      ),
+    );
+  }
+
+  Future<int> insertSubject(String name) {
+    return into(subjects).insert(SubjectsCompanion.insert(name: name.trim()));
   }
 
   Stream<List<Resource>> watchResources() {
     return select(resources).watch();
+  }
+
+  Stream<List<Subject>> watchSubjects() {
+    return select(subjects).watch();
+  }
+
+  Stream<List<Resource>> watchResourcesBySubject(int subjectId) {
+    return (select(
+      resources,
+    )..where((r) => r.subjectId.equals(subjectId))).watch();
+  }
+
+  Stream<List<Resource>> watchResourcesByTag(int tagId) {
+    final query = select(resources).join([
+      innerJoin(resourceTags, resourceTags.resourceId.equalsExp(resources.id)),
+    ]);
+    query.where(resourceTags.tagId.equals(tagId));
+    return query.watch().map(
+      (rows) => rows.map((row) => row.readTable(resources)).toList(),
+    );
   }
 
   Future<int> deleteResource(int id) {
