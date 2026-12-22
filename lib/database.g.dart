@@ -250,8 +250,25 @@ class $ResourcesTable extends Resources
       'REFERENCES subjects (id)',
     ),
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  List<GeneratedColumn> get $columns => [id, title, url, type, subjectId];
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('later'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    url,
+    type,
+    subjectId,
+    status,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -299,6 +316,12 @@ class $ResourcesTable extends Resources
     } else if (isInserting) {
       context.missing(_subjectIdMeta);
     }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
     return context;
   }
 
@@ -328,6 +351,10 @@ class $ResourcesTable extends Resources
         DriftSqlType.int,
         data['${effectivePrefix}subject_id'],
       )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
     );
   }
 
@@ -343,12 +370,14 @@ class Resource extends DataClass implements Insertable<Resource> {
   final String url;
   final String type;
   final int subjectId;
+  final String status;
   const Resource({
     required this.id,
     required this.title,
     required this.url,
     required this.type,
     required this.subjectId,
+    required this.status,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -358,6 +387,7 @@ class Resource extends DataClass implements Insertable<Resource> {
     map['url'] = Variable<String>(url);
     map['type'] = Variable<String>(type);
     map['subject_id'] = Variable<int>(subjectId);
+    map['status'] = Variable<String>(status);
     return map;
   }
 
@@ -368,6 +398,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       url: Value(url),
       type: Value(type),
       subjectId: Value(subjectId),
+      status: Value(status),
     );
   }
 
@@ -382,6 +413,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       url: serializer.fromJson<String>(json['url']),
       type: serializer.fromJson<String>(json['type']),
       subjectId: serializer.fromJson<int>(json['subjectId']),
+      status: serializer.fromJson<String>(json['status']),
     );
   }
   @override
@@ -393,6 +425,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       'url': serializer.toJson<String>(url),
       'type': serializer.toJson<String>(type),
       'subjectId': serializer.toJson<int>(subjectId),
+      'status': serializer.toJson<String>(status),
     };
   }
 
@@ -402,12 +435,14 @@ class Resource extends DataClass implements Insertable<Resource> {
     String? url,
     String? type,
     int? subjectId,
+    String? status,
   }) => Resource(
     id: id ?? this.id,
     title: title ?? this.title,
     url: url ?? this.url,
     type: type ?? this.type,
     subjectId: subjectId ?? this.subjectId,
+    status: status ?? this.status,
   );
   Resource copyWithCompanion(ResourcesCompanion data) {
     return Resource(
@@ -416,6 +451,7 @@ class Resource extends DataClass implements Insertable<Resource> {
       url: data.url.present ? data.url.value : this.url,
       type: data.type.present ? data.type.value : this.type,
       subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      status: data.status.present ? data.status.value : this.status,
     );
   }
 
@@ -426,13 +462,14 @@ class Resource extends DataClass implements Insertable<Resource> {
           ..write('title: $title, ')
           ..write('url: $url, ')
           ..write('type: $type, ')
-          ..write('subjectId: $subjectId')
+          ..write('subjectId: $subjectId, ')
+          ..write('status: $status')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, title, url, type, subjectId);
+  int get hashCode => Object.hash(id, title, url, type, subjectId, status);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -441,7 +478,8 @@ class Resource extends DataClass implements Insertable<Resource> {
           other.title == this.title &&
           other.url == this.url &&
           other.type == this.type &&
-          other.subjectId == this.subjectId);
+          other.subjectId == this.subjectId &&
+          other.status == this.status);
 }
 
 class ResourcesCompanion extends UpdateCompanion<Resource> {
@@ -450,12 +488,14 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
   final Value<String> url;
   final Value<String> type;
   final Value<int> subjectId;
+  final Value<String> status;
   const ResourcesCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.url = const Value.absent(),
     this.type = const Value.absent(),
     this.subjectId = const Value.absent(),
+    this.status = const Value.absent(),
   });
   ResourcesCompanion.insert({
     this.id = const Value.absent(),
@@ -463,6 +503,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     required String url,
     required String type,
     required int subjectId,
+    this.status = const Value.absent(),
   }) : title = Value(title),
        url = Value(url),
        type = Value(type),
@@ -473,6 +514,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     Expression<String>? url,
     Expression<String>? type,
     Expression<int>? subjectId,
+    Expression<String>? status,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -480,6 +522,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
       if (url != null) 'url': url,
       if (type != null) 'type': type,
       if (subjectId != null) 'subject_id': subjectId,
+      if (status != null) 'status': status,
     });
   }
 
@@ -489,6 +532,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     Value<String>? url,
     Value<String>? type,
     Value<int>? subjectId,
+    Value<String>? status,
   }) {
     return ResourcesCompanion(
       id: id ?? this.id,
@@ -496,6 +540,7 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
       url: url ?? this.url,
       type: type ?? this.type,
       subjectId: subjectId ?? this.subjectId,
+      status: status ?? this.status,
     );
   }
 
@@ -517,6 +562,9 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
     if (subjectId.present) {
       map['subject_id'] = Variable<int>(subjectId.value);
     }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
     return map;
   }
 
@@ -527,7 +575,8 @@ class ResourcesCompanion extends UpdateCompanion<Resource> {
           ..write('title: $title, ')
           ..write('url: $url, ')
           ..write('type: $type, ')
-          ..write('subjectId: $subjectId')
+          ..write('subjectId: $subjectId, ')
+          ..write('status: $status')
           ..write(')'))
         .toString();
   }
@@ -1194,6 +1243,7 @@ typedef $$ResourcesTableCreateCompanionBuilder = ResourcesCompanion Function({
   required String url,
   required String type,
   required int subjectId,
+  Value<String> status,
 });
 typedef $$ResourcesTableUpdateCompanionBuilder = ResourcesCompanion Function({
   Value<int> id,
@@ -1201,6 +1251,7 @@ typedef $$ResourcesTableUpdateCompanionBuilder = ResourcesCompanion Function({
   Value<String> url,
   Value<String> type,
   Value<int> subjectId,
+  Value<String> status,
 });
 
 final class $$ResourcesTableReferences
@@ -1269,6 +1320,11 @@ class $$ResourcesTableFilterComposer
 
   ColumnFilters<String> get type => $composableBuilder(
     column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1350,6 +1406,11 @@ class $$ResourcesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SubjectsTableOrderingComposer get subjectId {
     final $$SubjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -1394,6 +1455,9 @@ class $$ResourcesTableAnnotationComposer
 
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 
   $$SubjectsTableAnnotationComposer get subjectId {
     final $$SubjectsTableAnnotationComposer composer = $composerBuilder(
@@ -1477,12 +1541,14 @@ class $$ResourcesTableTableManager
                 Value<String> url = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<int> subjectId = const Value.absent(),
+                Value<String> status = const Value.absent(),
               }) => ResourcesCompanion(
                 id: id,
                 title: title,
                 url: url,
                 type: type,
                 subjectId: subjectId,
+                status: status,
               ),
           createCompanionCallback:
               ({
@@ -1491,12 +1557,14 @@ class $$ResourcesTableTableManager
                 required String url,
                 required String type,
                 required int subjectId,
+                Value<String> status = const Value.absent(),
               }) => ResourcesCompanion.insert(
                 id: id,
                 title: title,
                 url: url,
                 type: type,
                 subjectId: subjectId,
+                status: status,
               ),
           withReferenceMapper: (p0) => p0
               .map(

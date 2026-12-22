@@ -2,204 +2,225 @@ import 'package:lessons_tracker/database.dart';
 import 'package:lessons_tracker/database_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _resourceStatusLabels = <String, String>{
+  'later': 'For later',
+  'queued': 'Queued',
+  'inProgress': 'In progress',
+  'completed': 'Completed',
+};
+
+class _AddResourceDialog extends StatefulWidget {
+  const _AddResourceDialog({required this.subjectId});
+
+  final int subjectId;
+
+  @override
+  State<_AddResourceDialog> createState() => _AddResourceDialogState();
+}
+
+class _AddResourceDialogState extends State<_AddResourceDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleController = TextEditingController();
+  final _urlController = TextEditingController();
+  String? _selectedType = 'video';
+  String _selectedStatus = 'later';
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _urlController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+
+    setState(() => _isSubmitting = true);
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      await DatabaseProvider.instance.database.insertResource(
+        title: _titleController.text.trim(),
+        url: _urlController.text.trim(),
+        type: _selectedType!,
+        subjectId: widget.subjectId,
+        status: _selectedStatus,
+      );
+
+      if (!mounted) return;
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Resource added successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: AlertDialog(
+        title: const Text(
+          'Add New Resource',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        content: SizedBox(
+          width: 400,
+          child: SingleChildScrollView(
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _titleController,
+                    autofocus: true,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Title',
+                      hintText: 'Enter resource title',
+                      prefixIcon: const Icon(Icons.title),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter a title';
+                      }
+                      if (value.trim().length < 3) {
+                        return 'Title must be at least 3 characters';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _urlController,
+                    keyboardType: TextInputType.url,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: 'URL',
+                      hintText: 'https://example.com',
+                      prefixIcon: const Icon(Icons.link),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter a URL';
+                      }
+                      final uri = Uri.tryParse(value.trim());
+                      if (uri == null ||
+                          !uri.hasScheme ||
+                          !['http', 'https'].contains(uri.scheme) ||
+                          uri.host.isEmpty ||
+                          !uri.host.contains('.')) {
+                        return 'Please enter a valid URL';
+                      }
+                      return null;
+                    },
+                    onFieldSubmitted: (_) => _submit(),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedType,
+                    decoration: InputDecoration(
+                      labelText: 'Resource Type',
+                      prefixIcon: const Icon(Icons.category),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'book', child: Text('Book')),
+                      DropdownMenuItem(value: 'paper', child: Text('Paper')),
+                      DropdownMenuItem(value: 'video', child: Text('Video')),
+                    ],
+                    onChanged: (value) => setState(() => _selectedType = value),
+                    validator: (value) =>
+                        value == null ? 'Please select a type' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedStatus,
+                    decoration: InputDecoration(
+                      labelText: 'Status',
+                      prefixIcon: const Icon(Icons.flag_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'later',
+                        child: Text('For later'),
+                      ),
+                      DropdownMenuItem(value: 'queued', child: Text('Queued')),
+                      DropdownMenuItem(
+                        value: 'inProgress',
+                        child: Text('In progress'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'completed',
+                        child: Text('Completed'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => _selectedStatus = value);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton.icon(
+            onPressed: _isSubmitting ? null : _submit,
+            icon: _isSubmitting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add),
+            label: Text(_isSubmitting ? 'Saving...' : 'Add Resource'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class SubjectPage extends StatelessWidget {
   final int subjectId;
 
   const SubjectPage({super.key, required this.subjectId});
   Future<void> _showAddResourceDialog(BuildContext context) async {
-    final formKey = GlobalKey<FormState>();
-    final titleController = TextEditingController();
-    final urlController = TextEditingController();
-
-    String? selectedType;
-    bool isSubmitting = false;
-
-    final db = DatabaseProvider.instance.database;
-
-    await showDialog(
+    await showDialog<void>(
       context: context,
-      barrierDismissible: !isSubmitting,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> submit() async {
-              if (!formKey.currentState!.validate()) return;
-
-              setDialogState(() => isSubmitting = true);
-
-              try {
-                await db.insertResource(
-                  title: titleController.text.trim(),
-                  url: urlController.text.trim(),
-                  type: selectedType!,
-                  subjectId: subjectId,
-                );
-
-                if (!dialogContext.mounted) return;
-
-                Navigator.pop(dialogContext);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Resource added successfully!'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              } catch (e) {
-                setDialogState(() => isSubmitting = false);
-
-                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                  SnackBar(
-                    content: Text('Error: $e'),
-                    backgroundColor: Colors.red,
-                  ),
-                );
-              }
-            }
-
-            return AlertDialog(
-              title: const Text(
-                'Add New Resource',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              content: SizedBox(
-                width: 400,
-                child: SingleChildScrollView(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextFormField(
-                          controller: titleController,
-                          autofocus: true,
-                          textInputAction: TextInputAction.next,
-                          decoration: InputDecoration(
-                            labelText: 'Title',
-                            hintText: 'Enter resource title',
-                            prefixIcon: const Icon(Icons.title),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Please enter a title';
-                            }
-                            if (value.trim().length < 3) {
-                              return 'Title must be at least 3 characters';
-                            }
-                            return null;
-                          },
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        TextFormField(
-                          controller: urlController,
-                          keyboardType: TextInputType.url,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            labelText: 'URL',
-                            hintText: 'https://example.com',
-                            prefixIcon: const Icon(Icons.link),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Please enter a URL';
-                            }
-
-                            final uri = Uri.tryParse(value.trim());
-
-                            if (uri == null ||
-                                !uri.hasScheme ||
-                                !['http', 'https'].contains(uri.scheme) ||
-                                uri.host.isEmpty ||
-                                !uri.host.contains('.')) {
-                              return 'Please enter a valid URL';
-                            }
-
-                            return null;
-                          },
-                          onFieldSubmitted: (_) => submit(),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        DropdownButtonFormField<String>(
-                          initialValue: selectedType,
-                          decoration: InputDecoration(
-                            labelText: 'Resource Type',
-                            prefixIcon: const Icon(Icons.category),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'book',
-                              child: Text('Book'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'paper',
-                              child: Text('Paper'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'video',
-                              child: Text('Video'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            setDialogState(() {
-                              selectedType = value;
-                            });
-                          },
-                          validator: (value) {
-                            if (value == null) {
-                              return 'Please select a type';
-                            }
-                            return null;
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: isSubmitting
-                      ? null
-                      : () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton.icon(
-                  onPressed: isSubmitting ? null : submit,
-                  icon: isSubmitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.add),
-                  label: Text(isSubmitting ? 'Saving...' : 'Add Resource'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _AddResourceDialog(subjectId: subjectId),
     );
-
-    titleController.dispose();
-    urlController.dispose();
   }
 
   @override
@@ -313,6 +334,49 @@ class SubjectPage extends StatelessWidget {
                                     resource.url,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: PopupMenuButton<String>(
+                                    tooltip: 'Change status',
+                                    onSelected: (status) =>
+                                        db.updateResourceStatus(
+                                          resource.id,
+                                          status,
+                                        ),
+                                    itemBuilder: (context) =>
+                                        _resourceStatusLabels.entries
+                                            .map(
+                                              (entry) => PopupMenuItem<String>(
+                                                value: entry.key,
+                                                child: Row(
+                                                  children: [
+                                                    if (entry.key ==
+                                                        resource.status)
+                                                      const Icon(
+                                                        Icons.check,
+                                                        size: 18,
+                                                      )
+                                                    else
+                                                      const SizedBox(width: 18),
+                                                    const SizedBox(width: 8),
+                                                    Text(entry.value),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                    child: Chip(
+                                      label: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            _resourceStatusLabels[resource
+                                                    .status] ??
+                                                resource.status,
+                                          ),
+                                          const Icon(Icons.arrow_drop_down),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               );

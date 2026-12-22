@@ -14,6 +14,22 @@ class LibraryPage extends StatelessWidget {
     await showDialog(
       context: context,
       builder: (dialogContext) {
+        Future<void> submitSubject() async {
+          if (!formKey.currentState!.validate()) return;
+          try {
+            await db.insertSubject(controller.text.trim());
+            if (dialogContext.mounted) {
+              Navigator.pop(dialogContext);
+            }
+          } catch (e) {
+            if (!dialogContext.mounted) return;
+
+            ScaffoldMessenger.of(dialogContext).showSnackBar(
+              SnackBar(content: Text('Could not add subject: $e')),
+            );
+          }
+        }
+
         // TODO: change AlertDialog to something else?
         return AlertDialog(
           shape: RoundedRectangleBorder(
@@ -28,6 +44,7 @@ class LibraryPage extends StatelessWidget {
             child: TextFormField(
               controller: controller,
               autofocus: true,
+              textInputAction: TextInputAction.done,
               decoration: InputDecoration(
                 labelText: 'Subject name',
                 prefixIcon: const Icon(Icons.book_outlined),
@@ -41,9 +58,7 @@ class LibraryPage extends StatelessWidget {
                 }
                 return null;
               },
-              // TODO: add on enter
-              // textInputAction: TextInputAction.done,
-              // onFieldSubmitted: (_) => _submitForm(),
+              onFieldSubmitted: (_) => submitSubject(),
             ),
           ),
           actions: [
@@ -52,21 +67,7 @@ class LibraryPage extends StatelessWidget {
               child: const Text('Cancel'),
             ),
             FilledButton.icon(
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                try {
-                  await db.insertSubject(controller.text);
-                  if (dialogContext.mounted) {
-                    Navigator.pop(dialogContext);
-                  }
-                } catch (e) {
-                  if (!dialogContext.mounted) return;
-
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    SnackBar(content: Text('Could not add subject: $e')),
-                  );
-                }
-              },
+              onPressed: submitSubject,
               label: const Text('Create'),
               icon: const Icon(Icons.add),
             ),

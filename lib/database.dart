@@ -17,6 +17,9 @@ class Resources extends Table {
   TextColumn get type => text()();
 
   IntColumn get subjectId => integer().references(Subjects, #id)();
+  // TODO: make it better typed?
+  // later, queued, inProgress, completed
+  TextColumn get status => text().withDefault(const Constant('later'))();
 }
 
 class Tags extends Table {
@@ -52,6 +55,7 @@ class AppDatabase extends _$AppDatabase {
     required String url,
     required String type,
     required int subjectId,
+    String status = 'later',
   }) {
     return into(resources).insert(
       ResourcesCompanion.insert(
@@ -59,6 +63,7 @@ class AppDatabase extends _$AppDatabase {
         url: url,
         type: type,
         subjectId: subjectId,
+        status: Value(status),
       ),
     );
   }
@@ -71,8 +76,26 @@ class AppDatabase extends _$AppDatabase {
     return select(resources).watch();
   }
 
+  Stream<List<(Resource, Subject)>> watchActiveResources() {
+    final query = select(resources).join([
+      innerJoin(subjects, subjects.id.equalsExp(resources.subjectId)),
+    ])..where(resources.status.isIn(['queued', 'inProgress']));
+
+    return query.watch().map(
+      (rows) => rows
+          .map((row) => (row.readTable(resources), row.readTable(subjects)))
+          .toList(),
+    );
+  }
+
   Stream<List<Subject>> watchSubjects() {
     return select(subjects).watch();
+  }
+
+  Future<void> updateResourceStatus(int resourceId, String status) async {
+    await (update(resources)..where((r) => r.id.equals(resourceId))).write(
+      ResourcesCompanion(status: Value(status)),
+    );
   }
 
   Stream<List<Resource>> watchResourcesBySubject(int subjectId) {
