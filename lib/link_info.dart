@@ -70,10 +70,7 @@ Future<LinkInfo?> detectLink(Uri url) async {
 
     if (resolver != null) {
       try {
-        final info = await resolver(
-          url,
-          client,
-        ).timeout(const Duration(seconds: 8));
+        final info = await resolver(url, client).timeout(requestTimeout);
         if (info != null) return info;
       } catch (_) {
         // If the platform-specific lookup fails, try the page itself.
@@ -85,7 +82,7 @@ Future<LinkInfo?> detectLink(Uri url) async {
         url,
         client,
         typeHint: rule?.type,
-      ).timeout(const Duration(seconds: 8));
+      ).timeout(requestTimeout);
     } catch (_) {
       return null;
     }
@@ -94,32 +91,8 @@ Future<LinkInfo?> detectLink(Uri url) async {
   }
 }
 
-/// Tried in order, first result wins. To support a new site, write a resolver
-/// and add it above [_webPage], which accepts anything.
-// TODO: instead of one-by-one resolvers, use map of host -> resolver, so we don't have to try every resolver for every URL.
-const _resolvers = <_Resolver>[_youtube, _book, _doi, _webPage];
-
 const requestHeaders = {'User-Agent': 'LessonsTracker/1.0'};
-
-// Future<LinkInfo?> detectLink(Uri url) async {
-//   final client = http.Client();
-//   try {
-//     for (final resolve in _resolvers) {
-//       try {
-//         final info = await resolve(
-//           url,
-//           client,
-//         ).timeout(const Duration(seconds: 8));
-//         if (info != null) return info;
-//       } catch (_) {
-//         // Detection is best effort: try the next resolver.
-//       }
-//     }
-//     return null;
-//   } finally {
-//     client.close();
-//   }
-// }
+const requestTimeout = Duration(seconds: 8);
 
 Future<Map<String, dynamic>?> _getJson(http.Client client, Uri url) async {
   final response = await client.get(url, headers: requestHeaders);
@@ -147,25 +120,25 @@ Future<LinkInfo?> _youtube(Uri url, http.Client client) async {
   );
 }
 
-/// Any URL with an ISBN in its path, such as Open Library or Amazon print books.
-Future<LinkInfo?> _book(Uri url, http.Client client) async {
-  final isbn = RegExp(r'/(?:isbn|dp|gp/product)/(\d{13}|\d{9}[\dXx])(?:/|$)')
-      .firstMatch(url.path)
-      ?.group(1);
-  if (isbn == null) return null;
-
-  final json = await _getJson(
-    client,
-    Uri.https('openlibrary.org', '/isbn/$isbn.json'),
-  );
-  if (json == null) return null;
-
-  return LinkInfo(
-    type: ResourceType.book,
-    title: json['title'] as String?,
-    imageUrl: 'https://covers.openlibrary.org/b/isbn/$isbn-L.jpg?default=false',
-  );
-}
+// /// Any URL with an ISBN in its path, such as Open Library or Amazon print books.
+// Future<LinkInfo?> _book(Uri url, http.Client client) async {
+//   final isbn = RegExp(r'/(?:isbn|dp|gp/product)/(\d{13}|\d{9}[\dXx])(?:/|$)')
+//       .firstMatch(url.path)
+//       ?.group(1);
+//   if (isbn == null) return null;
+//
+//   final json = await _getJson(
+//     client,
+//     Uri.https('openlibrary.org', '/isbn/$isbn.json'),
+//   );
+//   if (json == null) return null;
+//
+//   return LinkInfo(
+//     type: ResourceType.book,
+//     title: json['title'] as String?,
+//     imageUrl: 'https://covers.openlibrary.org/b/isbn/$isbn-L.jpg?default=false',
+//   );
+// }
 
 Future<LinkInfo?> _doi(Uri url, http.Client client) async {
   if (url.host != 'doi.org' && url.host != 'dx.doi.org') return null;
@@ -308,10 +281,7 @@ Future<LinkInfo?> _webPage(
       final endpoint = url.resolve(oembedHref.trim());
 
       if (endpoint.scheme == 'http' || endpoint.scheme == 'https') {
-        oembed = await _getJson(
-          client,
-          endpoint,
-        ).timeout(const Duration(seconds: 4));
+        oembed = await _getJson(client, endpoint).timeout(requestTimeout);
       }
     } catch (_) {
       // oEmbed is optional; the page's own metadata may still be sufficient.

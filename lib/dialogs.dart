@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:lessons_tracker/database.dart';
 import 'package:lessons_tracker/image_store.dart';
 import 'package:lessons_tracker/link_info.dart';
+import 'package:lessons_tracker/title_search.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showSubjectDialog(BuildContext context) {
@@ -167,6 +168,9 @@ class _ResourceDialog extends StatefulWidget {
 
 class _ResourceDialogState extends State<_ResourceDialog> {
   final _title = TextEditingController();
+  bool _searchingTitle = false;
+  String? _titleSearchError;
+
   final _url = TextEditingController();
   final _urlFieldKey = GlobalKey<FormFieldState<String>>();
   String? _urlDetectError;
@@ -188,6 +192,97 @@ class _ResourceDialogState extends State<_ResourceDialog> {
       _autoTitle = null;
       _detecting = false;
     });
+  }
+
+  Future<ResourceCandidate?> _chooseCandidate(
+    List<ResourceCandidate> candidates,
+  ) {
+    return showDialog<ResourceCandidate>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Choose a match'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final candidate in candidates)
+                ListTile(
+                  title: Text(candidate.title),
+                  subtitle: Text(candidate.url.host),
+                  onTap: () => Navigator.of(dialogContext).pop(candidate),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _searchByTitle() async {
+    final query = _title.text.trim();
+    final requestedType = _type;
+
+    if (_searchingTitle || _detecting) return;
+
+    if (query.isEmpty) {
+      setState(() => _titleSearchError = 'Enter a title to search');
+      return;
+    }
+
+    setState(() {
+      _titleSearchError = null;
+      _searchingTitle = true;
+    });
+
+    try {
+      final candidates = await searchResourcesByTitle(
+        title: query,
+        type: requestedType,
+      );
+
+      // Ignore stale results if the user changed the title or type mid-search.
+      if (!mounted || query != _title.text.trim() || requestedType != _type) {
+        return;
+      }
+
+      if (candidates.isEmpty) {
+        setState(() => _titleSearchError = 'No matching resources found');
+        return;
+      }
+
+      final selected = candidates.length == 1
+          ? candidates.single
+          : await _chooseCandidate(candidates);
+
+      if (!mounted ||
+          selected == null ||
+          query != _title.text.trim() ||
+          requestedType != _type) {
+        return;
+      }
+
+      setState(() {
+        _url.text = selected.url.toString();
+        _title.text = selected.title;
+        _autoTitle = selected.title;
+        _imageUrl = selected.imageUrl;
+        _urlDetectError = null;
+        _titleSearchError = null;
+      });
+    } on TitleSearchException catch (error) {
+      if (mounted) {
+        setState(() => _titleSearchError = error.message);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _titleSearchError = 'Could not search right now');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _searchingTitle = false);
+      }
+    }
   }
 
   /// Fills in what it finds without overwriting anything the user entered.
@@ -276,7 +371,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
             errorText: _urlDetectError,
             suffixIcon: IconButton(
               tooltip: 'Detect link information',
-              onPressed: _detecting ? null : _detect,
+              onPressed: (_detecting || _searchingTitle) ? null : _detect,
               icon: _detecting
                   ? const SizedBox.square(
                       dimension: 18,
@@ -291,8 +386,28 @@ class _ResourceDialogState extends State<_ResourceDialog> {
         ),
         TextFormField(
           controller: _title,
-          decoration: const InputDecoration(labelText: 'Title'),
+          decoration: InputDecoration(
+            labelText: 'Title',
+            errorText: _titleSearchError,
+            suffixIcon: IconButton(
+              tooltip: 'Search using title and selected type',
+              onPressed: (_searchingTitle || _detecting)
+                  ? null
+                  : _searchByTitle,
+              icon: _searchingTitle
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.search),
+            ),
+          ),
           validator: _required,
+          onChanged: (_) {
+            if (_titleSearchError != null) {
+              setState(() => _titleSearchError = null);
+            }
+          },
           onFieldSubmitted: (_) => submit(),
         ),
         if (widget.subjectId == null)
@@ -334,8 +449,13 @@ class _ResourceDialogState extends State<_ResourceDialog> {
               DropdownMenuItem(value: type, child: Text(type.label)),
           ],
           onChanged: (value) {
-            _type = value!;
-            _typeChosen = true;
+            if (value == null) return;
+
+            setState(() {
+              _type = value;
+              _typeChosen = true;
+              _titleSearchError = null;
+            });
           },
         ),
         DropdownButtonFormField<ResourceStatus>(
