@@ -1,6 +1,6 @@
-import 'package:lessons_tracker/data/database.dart';
-import 'package:lessons_tracker/dialogs/dialogs.dart';
-import 'package:lessons_tracker/widgets/resource_list.dart';
+import 'package:majra/data/database.dart';
+import 'package:majra/dialogs/dialogs.dart';
+import 'package:majra/widgets/resource_list.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomePage extends StatelessWidget {

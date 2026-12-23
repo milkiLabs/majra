@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:lessons_tracker/services/link_info.dart' show requestHeaders;
+import 'package:majra/services/link_info.dart' show requestHeaders;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 

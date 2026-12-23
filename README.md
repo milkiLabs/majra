@@ -1,4 +1,4 @@
-# tracker
+# Majra
 
 A new Flutter project.
 

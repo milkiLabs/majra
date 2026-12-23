@@ -19,7 +19,6 @@ class AppDatabase extends _$AppDatabase {
 
   static QueryExecutor _openConnection() {
     return driftDatabase(
-      // TODO: change db name after deciding the app name
       name: 'db',
       native: const DriftNativeOptions(
         databaseDirectory: getApplicationSupportDirectory,

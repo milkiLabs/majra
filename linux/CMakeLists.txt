@@ -4,10 +4,10 @@ project(runner LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "tracker")
+set(BINARY_NAME "majra")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "com.example.tracker")
+set(APPLICATION_ID "com.milki.majra")
 
 # By default, "installing" just makes a relocatable bundle in the build
 # directory. This must be done before anything that can fail, otherwise the

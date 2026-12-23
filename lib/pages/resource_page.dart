@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:go_router/go_router.dart';
-import 'package:lessons_tracker/data/database.dart';
-import 'package:lessons_tracker/dialogs/dialogs.dart';
-import 'package:lessons_tracker/services/image_store.dart';
+import 'package:majra/data/database.dart';
+import 'package:majra/dialogs/dialogs.dart';
+import 'package:majra/services/image_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 

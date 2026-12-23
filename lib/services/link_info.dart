@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
-import 'package:lessons_tracker/data/database.dart';
+import 'package:majra/data/database.dart';
 
 class LinkInfo {
   const LinkInfo({required this.type, this.title, this.imageUrl});
@@ -91,7 +91,7 @@ Future<LinkInfo?> detectLink(Uri url) async {
   }
 }
 
-const requestHeaders = {'User-Agent': 'LessonsTracker/1.0'};
+const requestHeaders = {'User-Agent': 'Majra/1.0'};
 const requestTimeout = Duration(seconds: 60);
 
 Future<Map<String, dynamic>?> _getJson(http.Client client, Uri url) async {

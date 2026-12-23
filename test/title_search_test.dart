@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:lessons_tracker/data/database.dart';
-import 'package:lessons_tracker/services/title_search.dart';
+import 'package:majra/data/database.dart';
+import 'package:majra/services/title_search.dart';
 
 void main() {
   test('book title search uses Open Library results', () async {

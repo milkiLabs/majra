@@ -1,4 +1,4 @@
-import 'package:lessons_tracker/data/database.dart';
+import 'package:majra/data/database.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceTagsField extends StatefulWidget {

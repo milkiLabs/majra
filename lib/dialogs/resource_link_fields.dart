@@ -1,7 +1,7 @@
-import 'package:lessons_tracker/data/database.dart';
-import 'package:lessons_tracker/dialogs/form_dialog.dart';
-import 'package:lessons_tracker/services/link_info.dart';
-import 'package:lessons_tracker/services/title_search.dart';
+import 'package:majra/data/database.dart';
+import 'package:majra/dialogs/form_dialog.dart';
+import 'package:majra/services/link_info.dart';
+import 'package:majra/services/title_search.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef ResourceLinkData = ({String title, String url, String? imageUrl});
