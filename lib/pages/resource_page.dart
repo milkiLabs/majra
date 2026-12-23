@@ -109,7 +109,7 @@ class _ResourceDetails extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Resource details'),
+        title: Text(resource.title),
         actions: [
           IconButton(
             tooltip: 'Edit resource',

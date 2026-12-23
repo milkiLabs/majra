@@ -49,6 +49,12 @@ class _ResourceDialogState extends State<_ResourceDialog> {
   String? _autoTitle;
   late String? _imageUrl = widget.resource?.imageUrl;
 
+  final _tagInput = TextEditingController();
+  final _tagFocus = FocusNode();
+  final List<String> _selectedTags = [];
+  String _tagQuery = '';
+  late final Future<void> _tagsReady;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +62,154 @@ class _ResourceDialogState extends State<_ResourceDialog> {
     _title = TextEditingController(text: resource?.title ?? '');
     _url = TextEditingController(text: resource?.url ?? '');
     _notes = TextEditingController(text: resource?.notes ?? '');
+    _tagFocus.addListener(_tagFocusChanged);
+    _tagsReady = _loadResourceTags();
+  }
+
+  Future<void> _loadResourceTags() async {
+    final resourceId = widget.resource?.id;
+    if (resourceId == null) return;
+
+    final names = await db.getTagNamesForResource(resourceId);
+    if (!mounted) return;
+
+    setState(() {
+      for (final name in names) {
+        _addTag(name);
+      }
+    });
+  }
+
+  void _tagFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _addTag(String rawName) {
+    final name = rawName.trim();
+    if (name.isEmpty) return;
+
+    final alreadySelected = _selectedTags.any(
+      (tag) => tag.toLowerCase() == name.toLowerCase(),
+    );
+    if (!alreadySelected) _selectedTags.add(name);
+  }
+
+  void _onTagInputChanged(String value) {
+    final parts = value.split(',');
+    if (parts.length == 1) {
+      setState(() => _tagQuery = value.trim());
+      return;
+    }
+
+    final unfinishedText = parts.removeLast();
+
+    setState(() {
+      for (final part in parts) {
+        _addTag(part);
+      }
+
+      _tagQuery = unfinishedText.trim();
+      _tagInput.value = TextEditingValue(
+        text: unfinishedText,
+        selection: TextSelection.collapsed(offset: unfinishedText.length),
+      );
+    });
+  }
+
+  void _commitTag(String rawName) {
+    setState(() {
+      _addTag(rawName);
+      _tagInput.clear();
+      _tagQuery = '';
+    });
+
+    _tagFocus.requestFocus();
+  }
+
+  void _removeTag(String name) {
+    setState(() {
+      _selectedTags.removeWhere(
+        (tag) => tag.toLowerCase() == name.toLowerCase(),
+      );
+    });
+  }
+
+  Widget _buildTagPicker() {
+    final showSuggestions = _tagFocus.hasFocus && _tagQuery.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_selectedTags.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final tag in _selectedTags)
+                InputChip(label: Text(tag), onDeleted: () => _removeTag(tag)),
+            ],
+          ),
+        TextField(
+          controller: _tagInput,
+          focusNode: _tagFocus,
+          decoration: const InputDecoration(
+            labelText: 'Tags',
+            hintText: 'Search or type a tag, then add a comma',
+          ),
+          onChanged: _onTagInputChanged,
+          onSubmitted: _commitTag,
+        ),
+        if (showSuggestions)
+          StreamBuilder<List<Tag>>(
+            stream: db.watchTagsMatching(_tagQuery),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: LinearProgressIndicator(),
+                );
+              }
+
+              final matches = snapshot.data!
+                  .where(
+                    (tag) => !_selectedTags.any(
+                      (selected) =>
+                          selected.toLowerCase() == tag.name.toLowerCase(),
+                    ),
+                  )
+                  .toList();
+
+              if (matches.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    'No matching tags. Press comma or Enter to add '
+                    '"${_tagQuery.trim()}".',
+                  ),
+                );
+              }
+
+              return Card(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (final tag in matches)
+                        ListTile(
+                          dense: true,
+                          title: Text(tag.name),
+                          onTap: () => _commitTag(tag.name),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+      ],
+    );
   }
 
   void _onUrlChanged(String value) {
@@ -199,6 +353,10 @@ class _ResourceDialogState extends State<_ResourceDialog> {
   }
 
   Future<void> _save() async {
+    await _tagsReady;
+    _addTag(_tagInput.text);
+    final selectedTags = List<String>.of(_selectedTags);
+
     final imageUrl = _imageUrl;
     final noteText = _notes.text.trim();
     final notes = noteText.isEmpty ? null : noteText;
@@ -217,6 +375,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
           status: _status,
         ),
       );
+      await db.setResourceTags(id, selectedTags);
 
       // Saving shouldn't wait for the image download.
       if (imageUrl != null) unawaited(resourceImage(id, imageUrl));
@@ -235,6 +394,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
         status: _status,
       ),
     );
+    await db.setResourceTags(existing.id, selectedTags);
 
     if (imageUrl != existing.imageUrl) {
       await deleteResourceImage(existing.id);
@@ -247,6 +407,9 @@ class _ResourceDialogState extends State<_ResourceDialog> {
     _title.dispose();
     _url.dispose();
     _notes.dispose();
+    _tagInput.dispose();
+    _tagFocus.removeListener(_tagFocusChanged);
+    _tagFocus.dispose();
     super.dispose();
   }
 
@@ -382,6 +545,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
             alignLabelWithHint: true,
           ),
         ),
+        _buildTagPicker(),
         if (_imageUrl != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(12),

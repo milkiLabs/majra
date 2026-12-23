@@ -128,6 +128,7 @@ class _ResourceTile extends StatelessWidget {
   Future<void> _delete(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final resource = entry.resource;
+    final tagNames = await db.getTagNamesForResource(resource.id);
 
     await db.deleteResource(resource.id);
     final snackBar = messenger.showSnackBar(
@@ -136,7 +137,10 @@ class _ResourceTile extends StatelessWidget {
         persist: false,
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () => db.restoreResource(resource),
+          onPressed: () async {
+            await db.restoreResource(resource);
+            await db.setResourceTags(resource.id, tagNames);
+          },
         ),
       ),
     );
