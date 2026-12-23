@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:lessons_tracker/database.dart';
-import 'package:lessons_tracker/form_dialog.dart';
-import 'package:lessons_tracker/image_store.dart';
-import 'package:lessons_tracker/link_info.dart';
-import 'package:lessons_tracker/title_search.dart';
+import 'package:lessons_tracker/data/database.dart';
+import 'package:lessons_tracker/dialogs/form_dialog.dart';
+import 'package:lessons_tracker/services/image_store.dart';
+import 'package:lessons_tracker/services/link_info.dart';
+import 'package:lessons_tracker/services/title_search.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Pass [subjectId] to skip the subject picker.
@@ -249,7 +249,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.search),
+                  : const Icon(Icons.auto_fix_high),
             ),
           ),
           validator: requiredField,

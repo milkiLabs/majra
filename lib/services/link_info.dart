@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
-import 'package:lessons_tracker/database.dart';
+import 'package:lessons_tracker/data/database.dart';
 
 class LinkInfo {
   const LinkInfo({required this.type, this.title, this.imageUrl});
@@ -92,7 +92,7 @@ Future<LinkInfo?> detectLink(Uri url) async {
 }
 
 const requestHeaders = {'User-Agent': 'LessonsTracker/1.0'};
-const requestTimeout = Duration(seconds: 8);
+const requestTimeout = Duration(seconds: 60);
 
 Future<Map<String, dynamic>?> _getJson(http.Client client, Uri url) async {
   final response = await client.get(url, headers: requestHeaders);

@@ -1,6 +1,7 @@
-import 'package:lessons_tracker/database.dart';
-import 'package:lessons_tracker/dialogs.dart';
-import 'package:lessons_tracker/widgets.dart';
+import 'package:lessons_tracker/data/database.dart';
+import 'package:lessons_tracker/dialogs/dialogs.dart';
+import 'package:lessons_tracker/widgets/resource_list.dart';
+import 'package:lessons_tracker/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SubjectPage extends StatelessWidget {

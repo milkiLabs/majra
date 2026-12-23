@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:lessons_tracker/router.dart';
-import 'package:lessons_tracker/theme.dart';
+import 'package:lessons_tracker/app/router.dart';
+import 'package:lessons_tracker/app/theme.dart';
 
 void main() {
   runApp(const LessonsTrackerApp());

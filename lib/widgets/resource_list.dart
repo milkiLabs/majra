@@ -1,76 +1,14 @@
 import 'dart:io';
 
 import 'package:go_router/go_router.dart';
-import 'package:lessons_tracker/database.dart';
-import 'package:lessons_tracker/image_store.dart';
+import 'package:lessons_tracker/data/database.dart';
+import 'package:lessons_tracker/services/image_store.dart';
+import 'package:lessons_tracker/widgets/empty_state.dart';
+import 'package:lessons_tracker/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Room at the bottom so the FAB never covers the last item.
 const listPadding = EdgeInsets.fromLTRB(16, 16, 16, 96);
-
-/// StreamBuilder with shared loading and error states. The stream is created
-/// once, so rebuilds don't resubscribe.
-class Watch<T> extends StatefulWidget {
-  const Watch({super.key, required this.stream, required this.builder});
-
-  final Stream<T> Function() stream;
-  final Widget Function(BuildContext context, T data) builder;
-
-  @override
-  State<Watch<T>> createState() => _WatchState<T>();
-}
-
-class _WatchState<T> extends State<Watch<T>> {
-  late final Stream<T> _stream = widget.stream();
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<T>(
-      stream: _stream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
-        }
-        final data = snapshot.data;
-        if (data == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        return widget.builder(context, data);
-      },
-    );
-  }
-}
-
-class EmptyState extends StatelessWidget {
-  const EmptyState({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.hint,
-  });
-
-  final IconData icon;
-  final String title;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 8,
-          children: [
-            Icon(icon, size: 56),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            Text(hint, textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// Resources grouped by status. Used by both Home and Subject pages.
 class ResourceList extends StatelessWidget {

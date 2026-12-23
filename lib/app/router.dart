@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
-import 'package:lessons_tracker/home_page.dart';
-import 'package:lessons_tracker/library_page.dart';
+import 'package:lessons_tracker/pages/home_page.dart';
+import 'package:lessons_tracker/pages/library_page.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:lessons_tracker/subject_page.dart';
+import 'package:lessons_tracker/pages/subject_page.dart';
 
 // GoRouter configuration
 final router = GoRouter(

@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-import 'package:lessons_tracker/database.dart';
-import 'package:lessons_tracker/link_info.dart'
+import 'package:lessons_tracker/data/database.dart';
+import 'package:lessons_tracker/services/link_info.dart'
     show requestHeaders, requestTimeout;
 
 class ResourceCandidate {
