@@ -168,55 +168,69 @@ class _ResourceDialog extends StatefulWidget {
 class _ResourceDialogState extends State<_ResourceDialog> {
   final _title = TextEditingController();
   final _url = TextEditingController();
+  final _urlFieldKey = GlobalKey<FormFieldState<String>>();
   late final _subjects = db.watchSubjects();
   late int? _subjectId = widget.subjectId;
   ResourceType _type = ResourceType.video;
   ResourceStatus _status = ResourceStatus.later;
 
-  Timer? _debounce;
   bool _detecting = false;
   bool _typeChosen = false;
   String? _autoTitle;
   String? _imageUrl;
 
   void _onUrlChanged(String value) {
-    _debounce?.cancel();
+    // URL changed, so the previous detection result is no longer valid.
     setState(() {
-      _detecting = false;
       _imageUrl = null;
+      _autoTitle = null;
+      _detecting = false;
     });
-    _debounce = Timer(
-      const Duration(milliseconds: 600),
-      () => _detect(value.trim()),
-    );
   }
 
   /// Fills in what it finds without overwriting anything the user entered.
-  Future<void> _detect(String text) async {
-    if (text.isEmpty || _optionalUrl(text) != null) return;
+  Future<void> _detect() async {
+    final text = _url.text.trim();
+
+    if (_detecting) return;
+
+    if (_optionalUrl(text) != null) {
+      _urlFieldKey.currentState?.validate();
+      return;
+    }
+
     setState(() => _detecting = true);
 
-    final info = await detectLink(Uri.parse(text));
-    // Ignore the result if the dialog closed or the URL changed meanwhile.
-    if (!mounted || text != _url.text.trim()) return;
+    try {
+      final info = await detectLink(Uri.parse(text));
 
-    setState(() {
-      _detecting = false;
+      // Ignore the result if the dialog closed or URL changed.
+      if (!mounted || text != _url.text.trim()) return;
+
       if (info == null) return;
 
-      _imageUrl = info.imageUrl;
-      if (!_typeChosen) _type = info.type;
+      setState(() {
+        _imageUrl = info.imageUrl;
 
-      final title = info.title;
-      if (title != null && (_title.text.isEmpty || _title.text == _autoTitle)) {
-        _title.text = _autoTitle = title;
+        if (!_typeChosen) {
+          _type = info.type;
+        }
+
+        final title = info.title;
+        if (title != null &&
+            (_title.text.isEmpty || _title.text == _autoTitle)) {
+          _title.text = _autoTitle = title;
+        }
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _detecting = false);
       }
-    });
+    }
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _title.dispose();
     _url.dispose();
     super.dispose();
@@ -245,21 +259,24 @@ class _ResourceDialogState extends State<_ResourceDialog> {
       onSave: _save,
       fields: (submit) => [
         TextFormField(
+          key: _urlFieldKey,
           controller: _url,
           autofocus: true,
           keyboardType: TextInputType.url,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: 'URL (optional)',
-            suffixIcon: _detecting
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox.square(
-                      dimension: 16,
+            suffixIcon: IconButton(
+              tooltip: 'Detect link information',
+              onPressed: _detecting ? null : _detect,
+              icon: _detecting
+                  ? const SizedBox.square(
+                      dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                : null,
+                    )
+                  // : const Icon(Icons.travel_explore),
+                  : const Icon(Icons.auto_fix_high),
+            ),
           ),
           validator: _optionalUrl,
           onChanged: _onUrlChanged,
