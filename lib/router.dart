@@ -8,40 +8,27 @@ import 'package:lessons_tracker/subject_page.dart';
 final router = GoRouter(
   routes: [
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) =>
-          AppShell(navigationShell: navigationShell),
+      builder: (context, state, shell) => _AppShell(shell: shell),
       branches: [
         StatefulShellBranch(
-          routes: [
-            GoRoute(path: '/', builder: (context, state) => const HomePage()),
-          ],
+          routes: [GoRoute(path: '/', builder: (_, _) => const HomePage())],
         ),
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/library',
-              builder: (context, state) => LibraryPage(),
+              builder: (_, _) => LibraryPage(),
               routes: [
                 GoRoute(
                   path: ':subjectId',
-                  builder: (context, state) {
-                    final subjectId = int.parse(
-                      state.pathParameters['subjectId']!,
-                    );
+                  builder: (_, state) {
+                    final id = int.parse(state.pathParameters['subjectId']!);
 
-                    return SubjectPage(subjectId: subjectId);
+                    // The key resets page state when the subject changes.
+                    return SubjectPage(key: ValueKey(id), subjectId: id);
                   },
                 ),
               ],
-            ),
-          ],
-        ),
-
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: '/inbox',
-              builder: (context, state) => const Placeholder(),
             ),
           ],
         ),
@@ -50,34 +37,24 @@ final router = GoRouter(
   ],
 );
 
-class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.navigationShell});
+class _AppShell extends StatelessWidget {
+  const _AppShell({required this.shell});
 
-  final StatefulNavigationShell navigationShell;
-
-  void _selectTab(int index) {
-    navigationShell.goBranch(
-      index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
-  }
+  final StatefulNavigationShell shell;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      body: shell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _selectTab,
+        selectedIndex: shell.currentIndex,
+        onDestinationSelected: (index) =>
+            shell.goBranch(index, initialLocation: index == shell.currentIndex),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
             label: 'Library',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.inbox_outlined),
-            label: 'Inbox',
           ),
         ],
       ),

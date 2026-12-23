@@ -2,7 +2,29 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
+
 part 'database.g.dart';
+
+enum ResourceStatus {
+  inProgress('In progress'),
+  later('For later'),
+  completed('Completed');
+
+  const ResourceStatus(this.label);
+  final String label;
+}
+
+enum ResourceType {
+  link('Link', Icons.link),
+  book('Book', Icons.menu_book),
+  paper('Paper', Icons.article_outlined),
+  video('Video', Icons.play_circle_outline);
+
+  const ResourceType(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
 
 class Subjects extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -11,15 +33,11 @@ class Subjects extends Table {
 
 class Resources extends Table {
   IntColumn get id => integer().autoIncrement()();
-  // TODO: make title and url unique on db level?
+  IntColumn get subjectId => integer().references(Subjects, #id)();
   TextColumn get title => text()();
   TextColumn get url => text()();
-  TextColumn get type => text()();
-
-  IntColumn get subjectId => integer().references(Subjects, #id)();
-  // TODO: make it better typed?
-  // later, queued, inProgress, completed
-  TextColumn get status => text().withDefault(const Constant('later'))();
+  TextColumn get type => textEnum<ResourceType>()();
+  TextColumn get status => textEnum<ResourceStatus>()();
 }
 
 class Tags extends Table {
@@ -34,15 +52,18 @@ class ResourceTags extends Table {
   Set<Column> get primaryKey => {resourceId, tagId};
 }
 
+typedef ResourceEntry = ({Resource resource, Subject subject});
+
+/// Single instance, opened on first use.
+final db = AppDatabase();
+
 @DriftDatabase(tables: [Resources, Subjects, Tags, ResourceTags])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
-  @override
-  int get schemaVersion => 1;
-
   static QueryExecutor _openConnection() {
     return driftDatabase(
+      // TODO: change db name after deciding the app name
       name: 'db',
       native: const DriftNativeOptions(
         databaseDirectory: getApplicationDocumentsDirectory,
@@ -50,58 +71,60 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<int> insertResource({
-    required String title,
-    required String url,
-    required String type,
-    required int subjectId,
-    String status = 'later',
-  }) {
-    return into(resources).insert(
-      ResourcesCompanion.insert(
-        title: title,
-        url: url,
-        type: type,
-        subjectId: subjectId,
-        status: Value(status),
-      ),
-    );
+  @override
+  int get schemaVersion => 1;
+
+  //
+  Stream<List<Subject>> watchSubjects() {
+    return (select(
+      subjects,
+    )..orderBy([(s) => OrderingTerm.asc(s.name)])).watch();
   }
 
-  Future<int> insertSubject(String name) {
-    return into(subjects).insert(SubjectsCompanion.insert(name: name.trim()));
+  Stream<Subject> watchSubject(int id) {
+    return (select(subjects)..where((s) => s.id.equals(id))).watchSingle();
   }
 
-  Stream<List<Resource>> watchResources() {
-    return select(resources).watch();
+  Future<void> addSubject(String name) {
+    return into(subjects).insert(SubjectsCompanion.insert(name: name));
   }
 
-  Stream<List<(Resource, Subject)>> watchActiveResources() {
+  Stream<List<ResourceEntry>> watchResources({int? subjectId}) {
     final query = select(resources).join([
       innerJoin(subjects, subjects.id.equalsExp(resources.subjectId)),
-    ])..where(resources.status.isIn(['queued', 'inProgress']));
+    ])..orderBy([OrderingTerm.desc(resources.id)]);
+
+    if (subjectId != null) {
+      query.where(resources.subjectId.equals(subjectId));
+    }
 
     return query.watch().map(
-      (rows) => rows
-          .map((row) => (row.readTable(resources), row.readTable(subjects)))
-          .toList(),
+      (rows) => [
+        for (final row in rows)
+          (
+            resource: row.readTable(resources),
+            subject: row.readTable(subjects),
+          ),
+      ],
     );
   }
 
-  Stream<List<Subject>> watchSubjects() {
-    return select(subjects).watch();
+  Future<void> addResource(ResourcesCompanion resource) {
+    return into(resources).insert(resource);
   }
 
-  Future<void> updateResourceStatus(int resourceId, String status) async {
-    await (update(resources)..where((r) => r.id.equals(resourceId))).write(
+  Future<void> restoreResource(Resource resource) {
+    return into(resources).insert(resource);
+  }
+
+  Future<void> setStatus(int id, ResourceStatus status) {
+    return (update(resources)..where((r) => r.id.equals(id))).write(
       ResourcesCompanion(status: Value(status)),
     );
   }
 
-  Stream<List<Resource>> watchResourcesBySubject(int subjectId) {
-    return (select(
-      resources,
-    )..where((r) => r.subjectId.equals(subjectId))).watch();
+  Future<void> deleteResource(int id) {
+    return (delete(resources)..where((r) => r.id.equals(id))).go();
   }
 
   Stream<List<Resource>> watchResourcesByTag(int tagId) {
@@ -112,9 +135,5 @@ class AppDatabase extends _$AppDatabase {
     return query.watch().map(
       (rows) => rows.map((row) => row.readTable(resources)).toList(),
     );
-  }
-
-  Future<int> deleteResource(int id) {
-    return (delete(resources)..where((r) => r.id.equals(id))).go();
   }
 }
