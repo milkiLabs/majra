@@ -2,22 +2,30 @@ import 'package:lessons_tracker/data/database.dart';
 import 'package:lessons_tracker/dialogs/form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> showSubjectDialog(BuildContext context) {
+Future<void> showSubjectDialog(BuildContext context, {Subject? subject}) {
   return showDialog<void>(
     context: context,
-    builder: (_) => const _SubjectDialog(),
+    builder: (_) => _SubjectDialog(subject: subject),
   );
 }
 
 class _SubjectDialog extends StatefulWidget {
-  const _SubjectDialog();
+  const _SubjectDialog({this.subject});
+
+  final Subject? subject;
 
   @override
   State<_SubjectDialog> createState() => _SubjectDialogState();
 }
 
 class _SubjectDialogState extends State<_SubjectDialog> {
-  final _name = TextEditingController();
+  late final TextEditingController _name;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.subject?.name ?? '');
+  }
 
   @override
   void dispose() {
@@ -27,9 +35,19 @@ class _SubjectDialogState extends State<_SubjectDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.subject != null;
+
     return FormDialog(
-      title: 'New subject',
-      onSave: () => db.addSubject(_name.text.trim()),
+      title: isEditing ? 'Edit subject' : 'New subject',
+      onSave: () {
+        final name = _name.text.trim();
+
+        if (isEditing) {
+          return db.updateSubject(widget.subject!.id, name);
+        }
+
+        return db.addSubject(name);
+      },
       fields: (submit) => [
         TextFormField(
           controller: _name,

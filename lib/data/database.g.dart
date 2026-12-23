@@ -220,7 +220,7 @@ class $ResourcesTable extends Resources
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES subjects (id)',
+      'REFERENCES subjects (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
@@ -848,7 +848,7 @@ class $ResourceTagsTable extends ResourceTags
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES resources (id)',
+      'REFERENCES resources (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _tagIdMeta = const VerificationMeta('tagId');
@@ -860,7 +860,7 @@ class $ResourceTagsTable extends ResourceTags
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES tags (id)',
+      'REFERENCES tags (id) ON DELETE CASCADE',
     ),
   );
   @override
@@ -1071,6 +1071,30 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     tags,
     resourceTags,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'subjects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('resources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'resources',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('resource_tags', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'tags',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('resource_tags', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$SubjectsTableCreateCompanionBuilder = SubjectsCompanion Function({

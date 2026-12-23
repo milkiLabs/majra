@@ -33,7 +33,8 @@ class Subjects extends Table {
 
 class Resources extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get subjectId => integer().references(Subjects, #id)();
+  IntColumn get subjectId =>
+      integer().references(Subjects, #id, onDelete: KeyAction.cascade)();
   TextColumn get title => text()();
   TextColumn get url => text()();
   TextColumn get imageUrl => text().nullable()();
@@ -47,8 +48,10 @@ class Tags extends Table {
 }
 
 class ResourceTags extends Table {
-  IntColumn get resourceId => integer().references(Resources, #id)();
-  IntColumn get tagId => integer().references(Tags, #id)();
+  IntColumn get resourceId =>
+      integer().references(Resources, #id, onDelete: KeyAction.cascade)();
+  IntColumn get tagId =>
+      integer().references(Tags, #id, onDelete: KeyAction.cascade)();
   @override
   Set<Column> get primaryKey => {resourceId, tagId};
 }
@@ -94,6 +97,18 @@ class AppDatabase extends _$AppDatabase {
   Future<void> addSubject(String name) {
     return into(subjects).insert(SubjectsCompanion.insert(name: name));
   }
+
+  Future<void> updateSubject(int id, String name) {
+    return (update(subjects)..where((s) => s.id.equals(id))).write(
+      SubjectsCompanion(name: Value(name)),
+    );
+  }
+
+  Future<void> deleteSubject(int id) {
+    return (delete(subjects)..where((s) => s.id.equals(id))).go();
+  }
+
+  ///
 
   Stream<List<ResourceEntry>> watchResources({int? subjectId}) {
     final query = select(resources).join([
