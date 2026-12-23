@@ -40,7 +40,7 @@ Future<List<ResourceCandidate>> searchResourcesByTitle({
   try {
     switch (type) {
       case ResourceType.book:
-        return await _searchBooks(query, httpClient);
+        return await _searchOpenLibraryBooks(query, httpClient);
       case ResourceType.paper:
         return await _searchPapers(query, httpClient);
       default:
@@ -53,7 +53,9 @@ Future<List<ResourceCandidate>> searchResourcesByTitle({
   }
 }
 
-Future<List<ResourceCandidate>> _searchBooks(
+/// Retained as an alternate provider; book searches currently use Open Library.
+// ignore: unused_element
+Future<List<ResourceCandidate>> _searchGoogleBooks(
   String title,
   http.Client client,
 ) async {
@@ -95,6 +97,54 @@ Future<List<ResourceCandidate>> _searchBooks(
         title: candidateTitle,
         url: url,
         imageUrl: _httpUri(_string(imageLinks?['thumbnail']))?.toString(),
+      ),
+    );
+  }
+
+  return candidates;
+}
+
+Future<List<ResourceCandidate>> _searchOpenLibraryBooks(
+  String title,
+  http.Client client,
+) async {
+  final json = await _getJson(
+    client,
+    Uri.https('openlibrary.org', '/search.json', {
+      'title': title,
+      'limit': '5',
+      'fields': 'key,title,cover_i',
+    }),
+  );
+
+  final docs = json['docs'];
+  if (docs is! List) return [];
+
+  final candidates = <ResourceCandidate>[];
+
+  for (final rawDoc in docs) {
+    final doc = _asMap(rawDoc);
+    if (doc == null) continue;
+
+    final candidateTitle = _string(doc['title']);
+    final key = _string(doc['key']);
+    if (candidateTitle == null || key == null) continue;
+
+    final path = key.startsWith('/') ? key : '/$key';
+    if (!path.startsWith('/works/')) continue;
+
+    final coverId = doc['cover_i'];
+    final imageUrl = coverId == null
+        ? null
+        : Uri.https('covers.openlibrary.org', '/b/id/$coverId-L.jpg', {
+            'default': 'false',
+          }).toString();
+
+    candidates.add(
+      ResourceCandidate(
+        title: candidateTitle,
+        url: Uri.https('openlibrary.org', path),
+        imageUrl: imageUrl,
       ),
     );
   }
