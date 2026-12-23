@@ -11,18 +11,17 @@ class ResourceTagsField extends StatefulWidget {
 }
 
 class ResourceTagsFieldState extends State<ResourceTagsField> {
-  final _input = TextEditingController();
-  final _focus = FocusNode();
   final _selected = <String>[];
-
-  String _query = '';
-  String? _loadError;
+  late final Stream<List<Tag>> _allTags = db.watchTagsMatching('');
   late final Future<void> _initialTags;
+
+  TextEditingController? _input;
+  FocusNode? _focus;
+  String? _loadError;
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(_onFocusChanged);
     _initialTags = _loadInitialTags();
   }
 
@@ -46,16 +45,23 @@ class ResourceTagsFieldState extends State<ResourceTagsField> {
   Future<void> saveForResource(int resourceId) async {
     await _initialTags;
     final loadError = _loadError;
-    if (loadError != null) {
-      throw StateError(loadError);
-    }
+    if (loadError != null) throw StateError(loadError);
 
-    _add(_input.text);
+    final input = _input;
+    if (input != null) _add(input.text);
     await db.setResourceTags(resourceId, List<String>.of(_selected));
   }
 
-  void _onFocusChanged() {
-    if (mounted) setState(() {});
+  Iterable<Tag> _matchingTags(String text, List<Tag> tags) {
+    final query = text.trim().toLowerCase();
+    if (query.isEmpty) return const <Tag>[];
+
+    return tags.where((tag) {
+      final alreadySelected = _selected.any(
+        (selected) => selected.toLowerCase() == tag.name.toLowerCase(),
+      );
+      return !alreadySelected && tag.name.toLowerCase().contains(query);
+    });
   }
 
   void _add(String rawName) {
@@ -68,33 +74,43 @@ class ResourceTagsFieldState extends State<ResourceTagsField> {
     if (!alreadySelected) _selected.add(name);
   }
 
-  void _onInputChanged(String value) {
+  void _onInputChanged(
+    String value,
+    TextEditingController controller,
+    FocusNode focusNode,
+  ) {
     final parts = value.split(',');
-    if (parts.length == 1) {
-      setState(() => _query = value.trim());
-      return;
-    }
+    if (parts.length == 1) return;
 
     final unfinishedText = parts.removeLast();
     setState(() {
       for (final part in parts) {
         _add(part);
       }
-      _query = unfinishedText.trim();
-      _input.value = TextEditingValue(
-        text: unfinishedText,
-        selection: TextSelection.collapsed(offset: unfinishedText.length),
-      );
     });
+
+    controller.value = TextEditingValue(
+      text: unfinishedText,
+      selection: TextSelection.collapsed(offset: unfinishedText.length),
+    );
+    focusNode.requestFocus();
   }
 
-  void _commit(String value) {
-    setState(() {
-      _add(value);
-      _input.clear();
-      _query = '';
-    });
-    _focus.requestFocus();
+  void _commit(
+    String value,
+    TextEditingController controller,
+    FocusNode focusNode,
+  ) {
+    setState(() => _add(value));
+    controller.clear();
+    focusNode.requestFocus();
+  }
+
+  void _selectExisting(Tag tag) {
+    final controller = _input;
+    final focusNode = _focus;
+    if (controller == null || focusNode == null) return;
+    _commit(tag.name, controller, focusNode);
   }
 
   void _remove(String name) {
@@ -104,91 +120,88 @@ class ResourceTagsFieldState extends State<ResourceTagsField> {
   }
 
   @override
-  void dispose() {
-    _input.dispose();
-    _focus.removeListener(_onFocusChanged);
-    _focus.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final showSuggestions = _focus.hasFocus && _query.isNotEmpty;
+    return StreamBuilder<List<Tag>>(
+      stream: _allTags,
+      builder: (context, snapshot) {
+        final tags = snapshot.data ?? const <Tag>[];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_selected.isNotEmpty)
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final tag in _selected)
-                InputChip(label: Text(tag), onDeleted: () => _remove(tag)),
-            ],
-          ),
-        TextField(
-          controller: _input,
-          focusNode: _focus,
-          decoration: InputDecoration(
-            labelText: 'Tags',
-            hintText: 'Search or type a tag, then add a comma',
-            errorText: _loadError,
-          ),
-          onChanged: _onInputChanged,
-          onSubmitted: _commit,
-        ),
-        if (showSuggestions)
-          StreamBuilder<List<Tag>>(
-            stream: db.watchTagsMatching(_query),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: LinearProgressIndicator(),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_selected.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final tag in _selected)
+                    InputChip(label: Text(tag), onDeleted: () => _remove(tag)),
+                ],
+              ),
+            Autocomplete<Tag>(
+              displayStringForOption: (tag) => tag.name,
+              optionsBuilder: (value) => _matchingTags(value.text, tags),
+              onSelected: _selectExisting,
+              optionsViewBuilder: (context, onSelected, options) {
+                final matches = options.toList();
+                final highlightedIndex = AutocompleteHighlightedOption.of(
+                  context,
                 );
-              }
 
-              final matches = snapshot.data!
-                  .where(
-                    (tag) => !_selected.any(
-                      (selected) =>
-                          selected.toLowerCase() == tag.name.toLowerCase(),
-                    ),
-                  )
-                  .toList();
-
-              if (matches.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    'No matching tags. Press comma or Enter to add '
-                    '"${_query.trim()}".',
-                  ),
-                );
-              }
-
-              return Card(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 180),
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final tag in matches)
-                        ListTile(
+                return Align(
+                  alignment: Alignment.topLeft,
+                  child: Material(
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(12),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxHeight: 180,
+                        maxWidth: 400,
+                      ),
+                      child: ListView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        itemCount: matches.length,
+                        itemBuilder: (context, index) => ListTile(
                           dense: true,
-                          title: Text(tag.name),
-                          onTap: () => _commit(tag.name),
+                          selected: index == highlightedIndex,
+                          title: Text(matches[index].name),
+                          onTap: () => onSelected(matches[index]),
                         ),
-                    ],
+                      ),
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-      ],
+                );
+              },
+              fieldViewBuilder:
+                  (context, controller, focusNode, onFieldSubmitted) {
+                    _input = controller;
+                    _focus = focusNode;
+
+                    return TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      decoration: InputDecoration(
+                        labelText: 'Tags',
+                        hintText: 'Search or type a tag, then add a comma',
+                        errorText: _loadError,
+                      ),
+                      onChanged: (value) =>
+                          _onInputChanged(value, controller, focusNode),
+                      onSubmitted: (value) {
+                        if (_matchingTags(value, tags).isEmpty) {
+                          _commit(value, controller, focusNode);
+                        } else {
+                          onFieldSubmitted();
+                        }
+                      },
+                    );
+                  },
+            ),
+          ],
+        );
+      },
     );
   }
 }
