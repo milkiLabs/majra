@@ -8,39 +8,55 @@ import 'package:lessons_tracker/services/link_info.dart';
 import 'package:lessons_tracker/services/title_search.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Pass [subjectId] to skip the subject picker.
-Future<void> showResourceDialog(BuildContext context, {int? subjectId}) {
+/// Pass [subjectId] to skip the subject picker. Pass [resource] to edit.
+Future<void> showResourceDialog(
+  BuildContext context, {
+  int? subjectId,
+  Resource? resource,
+}) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _ResourceDialog(subjectId: subjectId),
+    builder: (_) => _ResourceDialog(subjectId: subjectId, resource: resource),
   );
 }
 
 class _ResourceDialog extends StatefulWidget {
-  const _ResourceDialog({this.subjectId});
+  const _ResourceDialog({this.subjectId, this.resource});
 
   final int? subjectId;
+  final Resource? resource;
 
   @override
   State<_ResourceDialog> createState() => _ResourceDialogState();
 }
 
 class _ResourceDialogState extends State<_ResourceDialog> {
-  final _title = TextEditingController();
-  final _url = TextEditingController();
+  late final TextEditingController _title;
+  late final TextEditingController _url;
+  late final TextEditingController _notes;
   late final _subjects = db.watchSubjects();
 
-  late int? _subjectId = widget.subjectId;
-  ResourceType _type = ResourceType.video;
-  ResourceStatus _status = ResourceStatus.later;
+  late int? _subjectId = widget.resource?.subjectId ?? widget.subjectId;
+  late ResourceType _type = widget.resource?.type ?? ResourceType.video;
+  late ResourceStatus _status = widget.resource?.status ?? ResourceStatus.later;
+  late int? _rating = widget.resource?.rating;
 
   bool _detecting = false;
   bool _searchingTitle = false;
-  bool _typeChosen = false;
+  late bool _typeChosen = widget.resource != null;
   String? _urlDetectError;
   String? _titleSearchError;
   String? _autoTitle;
-  String? _imageUrl;
+  late String? _imageUrl = widget.resource?.imageUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final resource = widget.resource;
+    _title = TextEditingController(text: resource?.title ?? '');
+    _url = TextEditingController(text: resource?.url ?? '');
+    _notes = TextEditingController(text: resource?.notes ?? '');
+  }
 
   void _onUrlChanged(String value) {
     setState(() {
@@ -184,37 +200,65 @@ class _ResourceDialogState extends State<_ResourceDialog> {
 
   Future<void> _save() async {
     final imageUrl = _imageUrl;
-    final id = await db.addResource(
-      ResourcesCompanion.insert(
+    final noteText = _notes.text.trim();
+    final notes = noteText.isEmpty ? null : noteText;
+    final existing = widget.resource;
+
+    if (existing == null) {
+      final id = await db.addResource(
+        ResourcesCompanion.insert(
+          subjectId: _subjectId!,
+          title: _title.text.trim(),
+          url: _url.text.trim(),
+          imageUrl: Value(imageUrl),
+          notes: Value(notes),
+          rating: Value(_rating),
+          type: _type,
+          status: _status,
+        ),
+      );
+
+      // Saving shouldn't wait for the image download.
+      if (imageUrl != null) unawaited(resourceImage(id, imageUrl));
+      return;
+    }
+
+    await db.updateResource(
+      existing.copyWith(
         subjectId: _subjectId!,
         title: _title.text.trim(),
         url: _url.text.trim(),
         imageUrl: Value(imageUrl),
+        notes: Value(notes),
+        rating: Value(_rating),
         type: _type,
         status: _status,
       ),
     );
 
-    // Saving shouldn't wait for the image download.
-    if (imageUrl != null) unawaited(resourceImage(id, imageUrl));
+    if (imageUrl != existing.imageUrl) {
+      await deleteResourceImage(existing.id);
+      if (imageUrl != null) unawaited(resourceImage(existing.id, imageUrl));
+    }
   }
 
   @override
   void dispose() {
     _title.dispose();
     _url.dispose();
+    _notes.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return FormDialog(
-      title: 'New resource',
+      title: widget.resource == null ? 'New resource' : 'Edit resource',
       onSave: _save,
       fields: (submit) => [
         TextFormField(
           controller: _url,
-          autofocus: true,
+          autofocus: widget.resource == null,
           keyboardType: TextInputType.url,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
@@ -315,6 +359,28 @@ class _ResourceDialogState extends State<_ResourceDialog> {
               DropdownMenuItem(value: status, child: Text(status.label)),
           ],
           onChanged: (value) => _status = value!,
+        ),
+        DropdownButtonFormField<int?>(
+          initialValue: _rating,
+          decoration: const InputDecoration(labelText: 'Rating'),
+          items: [
+            const DropdownMenuItem<int?>(value: null, child: Text('Not rated')),
+            for (var rating = 1; rating <= 5; rating++)
+              DropdownMenuItem<int?>(
+                value: rating,
+                child: Text('$rating / 5 stars'),
+              ),
+          ],
+          onChanged: (value) => _rating = value,
+        ),
+        TextFormField(
+          controller: _notes,
+          minLines: 3,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            labelText: 'Notes (optional)',
+            alignLabelWithHint: true,
+          ),
         ),
         if (_imageUrl != null)
           ClipRRect(

@@ -162,7 +162,8 @@ class _ResourceTile extends StatelessWidget {
         subtitle: details.isEmpty
             ? null
             : Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: showSubject ? () => context.go('/library/${subject.id}') : null,
+        onTap: () =>
+            context.push('/library/${subject.id}/resources/${resource.id}'),
         trailing: PopupMenuButton<void>(
           itemBuilder: (_) => [
             for (final status in ResourceStatus.values)

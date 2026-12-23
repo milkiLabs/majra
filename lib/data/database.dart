@@ -38,6 +38,8 @@ class Resources extends Table {
   TextColumn get title => text()();
   TextColumn get url => text()();
   TextColumn get imageUrl => text().nullable()();
+  TextColumn get notes => text().nullable()();
+  IntColumn get rating => integer().nullable()();
   TextColumn get type => textEnum<ResourceType>()();
   TextColumn get status => textEnum<ResourceStatus>()();
 }
@@ -130,8 +132,38 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  Stream<ResourceEntry?> watchResource(int id) {
+    final query = select(resources).join([
+      innerJoin(subjects, subjects.id.equalsExp(resources.subjectId)),
+    ])..where(resources.id.equals(id));
+
+    return query.watch().map((rows) {
+      if (rows.isEmpty) return null;
+      final row = rows.single;
+      return (
+        resource: row.readTable(resources),
+        subject: row.readTable(subjects),
+      );
+    });
+  }
+
   Future<int> addResource(ResourcesCompanion resource) {
     return into(resources).insert(resource);
+  }
+
+  Future<void> updateResource(Resource resource) {
+    return (update(resources)..where((r) => r.id.equals(resource.id))).write(
+      ResourcesCompanion(
+        subjectId: Value(resource.subjectId),
+        title: Value(resource.title),
+        url: Value(resource.url),
+        imageUrl: Value(resource.imageUrl),
+        notes: Value(resource.notes),
+        rating: Value(resource.rating),
+        type: Value(resource.type),
+        status: Value(resource.status),
+      ),
+    );
   }
 
   Future<void> restoreResource(Resource resource) {

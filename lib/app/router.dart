@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lessons_tracker/pages/home_page.dart';
 import 'package:lessons_tracker/pages/library_page.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:lessons_tracker/pages/resource_page.dart';
 import 'package:lessons_tracker/pages/subject_page.dart';
 
 // GoRouter configuration
@@ -27,6 +28,20 @@ final router = GoRouter(
                     // The key resets page state when the subject changes.
                     return SubjectPage(key: ValueKey(id), subjectId: id);
                   },
+                  routes: [
+                    GoRoute(
+                      path: 'resources/:resourceId',
+                      builder: (_, state) {
+                        final resourceId = int.parse(
+                          state.pathParameters['resourceId']!,
+                        );
+                        return ResourcePage(
+                          key: ValueKey(resourceId),
+                          resourceId: resourceId,
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
