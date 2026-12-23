@@ -36,6 +36,7 @@ class Resources extends Table {
   IntColumn get subjectId => integer().references(Subjects, #id)();
   TextColumn get title => text()();
   TextColumn get url => text()();
+  TextColumn get imageUrl => text().nullable()();
   TextColumn get type => textEnum<ResourceType>()();
   TextColumn get status => textEnum<ResourceStatus>()();
 }
@@ -74,6 +75,11 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 1;
 
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+  );
+
   //
   Stream<List<Subject>> watchSubjects() {
     return (select(
@@ -109,7 +115,7 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<void> addResource(ResourcesCompanion resource) {
+  Future<int> addResource(ResourcesCompanion resource) {
     return into(resources).insert(resource);
   }
 

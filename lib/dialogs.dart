@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:lessons_tracker/database.dart';
+import 'package:lessons_tracker/image_store.dart';
+import 'package:lessons_tracker/link_info.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showSubjectDialog(BuildContext context) {
@@ -168,23 +173,69 @@ class _ResourceDialogState extends State<_ResourceDialog> {
   ResourceType _type = ResourceType.video;
   ResourceStatus _status = ResourceStatus.later;
 
+  Timer? _debounce;
+  bool _detecting = false;
+  bool _typeChosen = false;
+  String? _autoTitle;
+  String? _imageUrl;
+
+  void _onUrlChanged(String value) {
+    _debounce?.cancel();
+    setState(() {
+      _detecting = false;
+      _imageUrl = null;
+    });
+    _debounce = Timer(
+      const Duration(milliseconds: 600),
+      () => _detect(value.trim()),
+    );
+  }
+
+  /// Fills in what it finds without overwriting anything the user entered.
+  Future<void> _detect(String text) async {
+    if (text.isEmpty || _optionalUrl(text) != null) return;
+    setState(() => _detecting = true);
+
+    final info = await detectLink(Uri.parse(text));
+    // Ignore the result if the dialog closed or the URL changed meanwhile.
+    if (!mounted || text != _url.text.trim()) return;
+
+    setState(() {
+      _detecting = false;
+      if (info == null) return;
+
+      _imageUrl = info.imageUrl;
+      if (!_typeChosen) _type = info.type;
+
+      final title = info.title;
+      if (title != null && (_title.text.isEmpty || _title.text == _autoTitle)) {
+        _title.text = _autoTitle = title;
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _debounce?.cancel();
     _title.dispose();
     _url.dispose();
     super.dispose();
   }
 
-  Future<void> _save() {
-    return db.addResource(
+  Future<void> _save() async {
+    final imageUrl = _imageUrl;
+    final id = await db.addResource(
       ResourcesCompanion.insert(
         subjectId: _subjectId!,
         title: _title.text.trim(),
         url: _url.text.trim(),
+        imageUrl: Value(imageUrl),
         type: _type,
         status: _status,
       ),
     );
+    // Not awaited: saving shouldn't wait for the download.
+    if (imageUrl != null) unawaited(resourceImage(id, imageUrl));
   }
 
   @override
@@ -194,17 +245,29 @@ class _ResourceDialogState extends State<_ResourceDialog> {
       onSave: _save,
       fields: (submit) => [
         TextFormField(
-          controller: _title,
+          controller: _url,
           autofocus: true,
+          keyboardType: TextInputType.url,
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'Title'),
-          validator: _required,
+          decoration: InputDecoration(
+            labelText: 'URL (optional)',
+            suffixIcon: _detecting
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : null,
+          ),
+          validator: _optionalUrl,
+          onChanged: _onUrlChanged,
         ),
         TextFormField(
-          controller: _url,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(labelText: 'URL (optional)'),
-          validator: _optionalUrl,
+          controller: _title,
+          decoration: const InputDecoration(labelText: 'Title'),
+          validator: _required,
           onFieldSubmitted: (_) => submit(),
         ),
         if (widget.subjectId == null)
@@ -237,13 +300,18 @@ class _ResourceDialogState extends State<_ResourceDialog> {
             },
           ),
         DropdownButtonFormField<ResourceType>(
+          // A new key makes the field show a detected type.
+          key: ValueKey(_type),
           initialValue: _type,
           decoration: const InputDecoration(labelText: 'Type'),
           items: [
             for (final type in ResourceType.values)
               DropdownMenuItem(value: type, child: Text(type.label)),
           ],
-          onChanged: (value) => _type = value!,
+          onChanged: (value) {
+            _type = value!;
+            _typeChosen = true;
+          },
         ),
         DropdownButtonFormField<ResourceStatus>(
           initialValue: _status,
@@ -254,6 +322,18 @@ class _ResourceDialogState extends State<_ResourceDialog> {
           ],
           onChanged: (value) => _status = value!,
         ),
+        // Kept last so that appearing doesn't disturb the fields above.
+        if (_imageUrl != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              _imageUrl!,
+              height: 140,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
       ],
     );
   }

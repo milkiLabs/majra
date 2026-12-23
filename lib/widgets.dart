@@ -1,13 +1,18 @@
+import 'dart:io';
+
 import 'package:go_router/go_router.dart';
 import 'package:lessons_tracker/database.dart';
+import 'package:lessons_tracker/image_store.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Room at the bottom so the FAB never covers the last item.
 const listPadding = EdgeInsets.fromLTRB(16, 16, 16, 96);
 
-/// StreamBuilder with shared loading and error states.
+/// StreamBuilder with shared loading and error states. The stream is created
+/// once, so rebuilds don't resubscribe.
 class Watch<T> extends StatefulWidget {
   const Watch({super.key, required this.stream, required this.builder});
+
   final Stream<T> Function() stream;
   final Widget Function(BuildContext context, T data) builder;
 
@@ -26,7 +31,6 @@ class _WatchState<T> extends State<Watch<T>> {
         if (snapshot.hasError) {
           return Center(child: Text('Error: ${snapshot.error}'));
         }
-
         final data = snapshot.data;
         if (data == null) {
           return const Center(child: CircularProgressIndicator());
@@ -87,6 +91,7 @@ class ResourceList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Watch(
+      key: ValueKey(subjectId),
       stream: () => db.watchResources(subjectId: subjectId),
       builder: (context, entries) {
         final children = <Widget>[];
@@ -128,6 +133,50 @@ class ResourceList extends StatelessWidget {
   }
 }
 
+/// The resource image, or its type icon when there is none or it fails to load.
+class _Thumbnail extends StatefulWidget {
+  const _Thumbnail({required this.resource});
+
+  final Resource resource;
+
+  @override
+  State<_Thumbnail> createState() => _ThumbnailState();
+}
+
+class _ThumbnailState extends State<_Thumbnail> {
+  late final Future<File?>? _image = switch (widget.resource.imageUrl) {
+    final url? => resourceImage(widget.resource.id, url),
+    null => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Center(
+      child: CircleAvatar(child: Icon(widget.resource.type.icon)),
+    );
+
+    return SizedBox.square(
+      dimension: 56,
+      child: FutureBuilder<File?>(
+        future: _image,
+        builder: (context, snapshot) {
+          final file = snapshot.data;
+          if (file == null) return icon;
+
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.file(
+              file,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => icon,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _ResourceTile extends StatelessWidget {
   const _ResourceTile({
     super.key,
@@ -141,8 +190,9 @@ class _ResourceTile extends StatelessWidget {
   Future<void> _delete(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final resource = entry.resource;
+
     await db.deleteResource(resource.id);
-    messenger.showSnackBar(
+    final snackBar = messenger.showSnackBar(
       SnackBar(
         content: Text('Deleted "${resource.title}"'),
         persist: false,
@@ -152,6 +202,11 @@ class _ResourceTile extends StatelessWidget {
         ),
       ),
     );
+
+    // The image is kept until undo is no longer possible.
+    if (await snackBar.closed != SnackBarClosedReason.action) {
+      await deleteResourceImage(resource.id);
+    }
   }
 
   @override
@@ -160,16 +215,15 @@ class _ResourceTile extends StatelessWidget {
     final details = [
       if (showSubject) subject.name,
       if (resource.url.isNotEmpty) resource.url,
-    ].join(' • ');
+    ].join(' · ');
 
     return Card(
       child: ListTile(
-        leading: CircleAvatar(child: Icon(resource.type.icon)),
+        leading: _Thumbnail(resource: resource),
         title: Text(resource.title),
         subtitle: details.isEmpty
             ? null
             : Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
-        // TODO: this will change
         onTap: showSubject ? () => context.go('/library/${subject.id}') : null,
         trailing: PopupMenuButton<void>(
           itemBuilder: (_) => [
