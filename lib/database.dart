@@ -67,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
       // TODO: change db name after deciding the app name
       name: 'db',
       native: const DriftNativeOptions(
-        databaseDirectory: getApplicationDocumentsDirectory,
+        databaseDirectory: getApplicationSupportDirectory,
       ),
     );
   }
