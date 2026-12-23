@@ -1,0 +1,74 @@
+part of 'database.dart';
+
+extension ResourceQueries on AppDatabase {
+  Stream<List<ResourceEntry>> watchResources({int? subjectId}) {
+    final query = select(resources).join([
+      innerJoin(subjects, subjects.id.equalsExp(resources.subjectId)),
+    ])..orderBy([OrderingTerm.desc(resources.id)]);
+
+    if (subjectId != null) {
+      query.where(resources.subjectId.equals(subjectId));
+    }
+
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          (
+            resource: row.readTable(resources),
+            subject: row.readTable(subjects),
+          ),
+      ],
+    );
+  }
+
+  Stream<ResourceEntry?> watchResource(int id) {
+    final query = select(resources).join([
+      innerJoin(subjects, subjects.id.equalsExp(resources.subjectId)),
+    ])..where(resources.id.equals(id));
+
+    return query.watch().map((rows) {
+      if (rows.isEmpty) return null;
+      final row = rows.single;
+      return (
+        resource: row.readTable(resources),
+        subject: row.readTable(subjects),
+      );
+    });
+  }
+
+  Future<int> addResource(ResourcesCompanion resource) {
+    return into(resources).insert(resource);
+  }
+
+  Future<void> updateResource(Resource resource) {
+    return (update(
+      resources,
+    )..where((row) => row.id.equals(resource.id))).write(
+      ResourcesCompanion(
+        subjectId: Value(resource.subjectId),
+        title: Value(resource.title),
+        url: Value(resource.url),
+        imageUrl: Value(resource.imageUrl),
+        notes: Value(resource.notes),
+        rating: Value(resource.rating),
+        type: Value(resource.type),
+        status: Value(resource.status),
+      ),
+    );
+  }
+
+  Future<void> restoreResource(Resource resource) {
+    return into(resources).insert(resource);
+  }
+
+  Future<void> setStatus(int id, ResourceStatus status) {
+    return (update(resources)..where((resource) => resource.id.equals(id)))
+        .write(ResourcesCompanion(status: Value(status)));
+  }
+
+  Future<void> deleteResource(int id) {
+    return (delete(
+      resources,
+    )..where((resource) => resource.id.equals(id))).go();
+  }
+}
