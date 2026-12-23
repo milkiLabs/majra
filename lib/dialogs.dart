@@ -169,6 +169,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
   final _title = TextEditingController();
   final _url = TextEditingController();
   final _urlFieldKey = GlobalKey<FormFieldState<String>>();
+  String? _urlDetectError;
   late final _subjects = db.watchSubjects();
   late int? _subjectId = widget.subjectId;
   ResourceType _type = ResourceType.video;
@@ -182,6 +183,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
   void _onUrlChanged(String value) {
     // URL changed, so the previous detection result is no longer valid.
     setState(() {
+      _urlDetectError = null;
       _imageUrl = null;
       _autoTitle = null;
       _detecting = false;
@@ -194,12 +196,17 @@ class _ResourceDialogState extends State<_ResourceDialog> {
 
     if (_detecting) return;
 
-    if (_optionalUrl(text) != null) {
-      _urlFieldKey.currentState?.validate();
+    if (text.isEmpty || _optionalUrl(text) != null) {
+      setState(() {
+        _urlDetectError = 'Enter a full http(s) URL';
+      });
       return;
     }
 
-    setState(() => _detecting = true);
+    setState(() {
+      _urlDetectError = null;
+      _detecting = true;
+    });
 
     try {
       final info = await detectLink(Uri.parse(text));
@@ -266,6 +273,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             labelText: 'URL (optional)',
+            errorText: _urlDetectError,
             suffixIcon: IconButton(
               tooltip: 'Detect link information',
               onPressed: _detecting ? null : _detect,
