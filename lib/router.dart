@@ -36,6 +36,15 @@ final router = GoRouter(
             ),
           ],
         ),
+
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/inbox',
+              builder: (context, state) => const Placeholder(),
+            ),
+          ],
+        ),
       ],
     ),
   ],
@@ -65,6 +74,10 @@ class AppShell extends StatelessWidget {
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
             label: 'Library',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.inbox_outlined),
+            label: 'Inbox',
           ),
         ],
       ),

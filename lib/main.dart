@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:lessons_tracker/router.dart';
-// import db provider to initialize the singleton instance of the database
+// import db provider to initialize the singleton instance of the database?
 import 'package:lessons_tracker/database_provider.dart';
 
 void main() {
