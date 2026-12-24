@@ -23,11 +23,10 @@ class _WatchState<T> extends State<Watch<T>> {
         if (snapshot.hasError) {
           return Center(child: Text('Error: ${snapshot.error}'));
         }
-        final data = snapshot.data;
-        if (data == null) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
-        return widget.builder(context, data);
+        return widget.builder(context, snapshot.data as T);
       },
     );
   }

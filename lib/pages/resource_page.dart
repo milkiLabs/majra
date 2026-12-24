@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/dialogs.dart';
 import 'package:majra/services/image_store.dart';
+import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,23 +15,10 @@ class ResourcePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<ResourceEntry?>(
-      stream: db.watchResource(resourceId),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Resource')),
-            body: const Center(child: Text('Could not load this resource.')),
-          );
-        }
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Resource')),
-            body: const Center(child: CircularProgressIndicator()),
-          );
-        }
-
-        final entry = snapshot.data;
+    return Watch<ResourceEntry?>(
+      key: ValueKey(resourceId),
+      stream: () => db.watchResource(resourceId),
+      builder: (context, entry) {
         if (entry == null) {
           return Scaffold(
             appBar: AppBar(title: const Text('Resource')),
@@ -39,7 +27,6 @@ class ResourcePage extends StatelessWidget {
             ),
           );
         }
-
         return _ResourceDetails(entry: entry);
       },
     );
@@ -72,20 +59,24 @@ class _ResourceDetails extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
     try {
       await db.deleteResource(resource.id);
-      try {
-        await deleteResourceImage(resource.id);
-      } catch (_) {
-        // The resource is already deleted; a stale image can be cleaned up later.
-      }
-      if (context.mounted) context.pop();
     } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not delete the resource.')),
-        );
-      }
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not delete the resource.')),
+      );
+      return;
+    }
+
+    router.pop();
+
+    try {
+      await deleteResourceImage(resource.id);
+    } catch (_) {
+      // A stale image can be cleaned up later.
     }
   }
 
