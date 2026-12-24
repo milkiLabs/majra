@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/services/image_store.dart';
 import 'package:majra/widgets/empty_state.dart';
-import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Room at the bottom so the FAB never covers the last item.
@@ -35,49 +34,74 @@ class _ResourceListState extends State<ResourceList> {
   static const _pageSize = 3;
 
   int _visibleCount = _pageSize;
-  bool _loadingMore = false;
-  List<ResourceEntry>? _cachedEntries;
+  late Stream<List<ResourceEntry>> _stream;
+
+  int? get _queryLimit =>
+      widget.subjectId == null ? null : _visibleCount + _pageSize + 1;
+
+  Stream<List<ResourceEntry>> _watchResources() =>
+      db.watchResources(subjectId: widget.subjectId, limit: _queryLimit);
+
+  @override
+  void initState() {
+    super.initState();
+    _stream = _watchResources();
+  }
 
   @override
   void didUpdateWidget(covariant ResourceList oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.subjectId != widget.subjectId) {
       _visibleCount = _pageSize;
-      _loadingMore = false;
-      _cachedEntries = null;
+      _stream = _watchResources();
     }
   }
 
-  void _loadMore() {
-    if (_loadingMore || _cachedEntries == null) return;
+  void _loadMore(List<ResourceEntry> entries, bool queryReady, int queryLimit) {
+    if (!queryReady ||
+        queryLimit != _queryLimit ||
+        entries.length <= _visibleCount) {
+      return;
+    }
+    final hasFullPage = entries.length >= _visibleCount + _pageSize;
+    final reachedEnd = entries.length < queryLimit;
+    if (!hasFullPage && !reachedEnd) return;
+
     setState(() {
-      _loadingMore = true;
       _visibleCount += _pageSize;
+      _stream = _watchResources();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final isPaginated = widget.subjectId != null;
-    // Keep one live query over the revealed prefix; the extra row is a lookahead.
-    final queryLimit = isPaginated ? _visibleCount + 1 : null;
 
-    return Watch<List<ResourceEntry>>(
+    return StreamBuilder<List<ResourceEntry>>(
       key: ValueKey(widget.subjectId),
-      streamKey: queryLimit,
-      stream: () =>
-          db.watchResources(subjectId: widget.subjectId, limit: queryLimit),
-      initialData: _cachedEntries,
-      builder: (context, queryEntries) {
-        final hasMore = isPaginated && queryEntries.length > _visibleCount;
+      stream: _stream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
+        if (!snapshot.hasData &&
+            snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final queryEntries = snapshot.data as List<ResourceEntry>;
+        final queryReady = snapshot.connectionState != ConnectionState.waiting;
+        final queryLimit = _queryLimit;
+        final hasReadyNextPage =
+            isPaginated &&
+            queryReady &&
+            queryLimit != null &&
+            queryEntries.length > _visibleCount &&
+            (queryEntries.length >= _visibleCount + _pageSize ||
+                queryEntries.length < queryLimit);
         final entries = isPaginated
             ? queryEntries.take(_visibleCount).toList()
             : queryEntries;
-
-        if (_loadingMore && entries.length > (_cachedEntries?.length ?? 0)) {
-          _loadingMore = false;
-        }
-        _cachedEntries = entries;
 
         final isSubjectList = widget.subjectId != null;
         final groups = isSubjectList
@@ -150,18 +174,17 @@ class _ResourceListState extends State<ResourceList> {
           }
         }
 
-        if (hasMore || _loadingMore) {
+        if (hasReadyNextPage) {
           slivers.add(
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Center(
-                  child: _loadingMore
-                      ? const CircularProgressIndicator()
-                      : OutlinedButton(
-                          onPressed: _loadMore,
-                          child: const Text('Load more'),
-                        ),
+                  child: OutlinedButton(
+                    onPressed: () =>
+                        _loadMore(queryEntries, queryReady, queryLimit),
+                    child: const Text('Load more'),
+                  ),
                 ),
               ),
             ),
