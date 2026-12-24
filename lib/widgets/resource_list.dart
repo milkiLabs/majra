@@ -22,6 +22,7 @@ class ResourceList extends StatelessWidget {
 
   /// Null lists every subject and shows the subject name on each item.
   final int? subjectId;
+
   final List<ResourceStatus> statuses;
   final String emptyTitle;
   final String emptyHint;
@@ -166,8 +167,10 @@ class _ResourceTile extends StatelessWidget {
         subtitle: details.isEmpty
             ? null
             : Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: () =>
-            context.push('/library/${subject.id}/resources/${resource.id}'),
+        onTap: () => context.push(
+          '/library/${subject.id}/resources/${resource.id}',
+          extra: entry,
+        ),
         trailing: PopupMenuButton<void>(
           itemBuilder: (_) => [
             for (final status in ResourceStatus.values)

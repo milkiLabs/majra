@@ -9,15 +9,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ResourcePage extends StatelessWidget {
-  const ResourcePage({super.key, required this.resourceId});
+  const ResourcePage({super.key, required this.resourceId, this.initialEntry});
 
   final int resourceId;
+  final ResourceEntry? initialEntry;
 
   @override
   Widget build(BuildContext context) {
     return Watch<ResourceEntry?>(
       key: ValueKey(resourceId),
       stream: () => db.watchResource(resourceId),
+      initialData: initialEntry?.resource.id == resourceId
+          ? initialEntry
+          : null,
       builder: (context, entry) {
         if (entry == null) {
           return Scaffold(

@@ -38,7 +38,8 @@ class LibraryPage extends StatelessWidget {
                     leading: const Icon(Icons.book_outlined),
                     title: Text(subject.name),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/library/${subject.id}'),
+                    onTap: () =>
+                        context.go('/library/${subject.id}', extra: subject),
                   ),
                 ),
             ],

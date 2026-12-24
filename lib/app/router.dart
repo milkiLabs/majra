@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:majra/data/database.dart';
 import 'package:majra/pages/home_page.dart';
 import 'package:majra/pages/library_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,9 +25,19 @@ final router = GoRouter(
                   path: ':subjectId',
                   builder: (_, state) {
                     final id = int.parse(state.pathParameters['subjectId']!);
+                    final extra = state.extra;
+                    final subject = switch (extra) {
+                      Subject subject => subject,
+                      ResourceEntry entry => entry.subject,
+                      _ => null,
+                    };
 
                     // The key resets page state when the subject changes.
-                    return SubjectPage(key: ValueKey(id), subjectId: id);
+                    return SubjectPage(
+                      key: ValueKey(id),
+                      subjectId: id,
+                      initialSubject: subject?.id == id ? subject : null,
+                    );
                   },
                   routes: [
                     GoRoute(
@@ -35,9 +46,15 @@ final router = GoRouter(
                         final resourceId = int.parse(
                           state.pathParameters['resourceId']!,
                         );
+                        final extra = state.extra;
+                        final entry = extra is ResourceEntry ? extra : null;
+
                         return ResourcePage(
                           key: ValueKey(resourceId),
                           resourceId: resourceId,
+                          initialEntry: entry?.resource.id == resourceId
+                              ? entry
+                              : null,
                         );
                       },
                     ),

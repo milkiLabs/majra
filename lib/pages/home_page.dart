@@ -18,7 +18,7 @@ class HomePage extends StatelessWidget {
       body: const ResourceList(
         statuses: [ResourceStatus.inProgress],
         emptyTitle: 'Nothing in progress',
-        emptyHint: 'Queue a resource to see it here',
+        emptyHint: 'Resources marked as in progress will show up here.',
       ),
     );
   }

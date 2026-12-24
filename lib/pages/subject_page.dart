@@ -5,9 +5,10 @@ import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SubjectPage extends StatelessWidget {
-  const SubjectPage({super.key, required this.subjectId});
+  const SubjectPage({super.key, required this.subjectId, this.initialSubject});
 
   final int subjectId;
+  final Subject? initialSubject;
 
   Future<void> _deleteSubject(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -55,6 +56,7 @@ class SubjectPage extends StatelessWidget {
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: Watch(
           stream: () => db.watchSubject(subjectId),
+          initialData: initialSubject?.id == subjectId ? initialSubject : null,
           builder: (context, subject) => AppBar(
             title: Text(subject.name),
             actions: [
