@@ -1,7 +1,7 @@
 part of 'database.dart';
 
 extension ResourceQueries on AppDatabase {
-  Stream<List<ResourceEntry>> watchResources({int? subjectId}) {
+  Stream<List<ResourceEntry>> watchResources({int? subjectId, int? limit}) {
     final query = select(resources).join([
       innerJoin(subjects, subjects.id.equalsExp(resources.subjectId)),
     ])..orderBy([OrderingTerm.desc(resources.id)]);
@@ -9,6 +9,7 @@ extension ResourceQueries on AppDatabase {
     if (subjectId != null) {
       query.where(resources.subjectId.equals(subjectId));
     }
+    if (limit != null) query.limit(limit);
 
     return query.watch().map(
       (rows) => [

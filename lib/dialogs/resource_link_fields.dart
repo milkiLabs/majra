@@ -192,29 +192,8 @@ class _ResourceLinkFieldsState extends State<ResourceLinkFields> {
       spacing: 16,
       children: [
         TextFormField(
-          controller: _url,
-          autofocus: widget.initialResource == null,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: 'URL (optional)',
-            errorText: _urlError,
-            suffixIcon: IconButton(
-              tooltip: 'Detect link information',
-              onPressed: (_detecting || _searchingTitle) ? null : _detect,
-              icon: _detecting
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_fix_high),
-            ),
-          ),
-          validator: optionalHttpUrl,
-          onChanged: _onUrlChanged,
-        ),
-        TextFormField(
           controller: _title,
+          autofocus: widget.initialResource == null,
           decoration: InputDecoration(
             labelText: 'Title',
             errorText: _titleError,
@@ -239,6 +218,27 @@ class _ResourceLinkFieldsState extends State<ResourceLinkFields> {
             _publish();
           },
           onFieldSubmitted: (_) => widget.onSubmit(),
+        ),
+        TextFormField(
+          controller: _url,
+          keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.next,
+          decoration: InputDecoration(
+            labelText: 'URL (optional)',
+            errorText: _urlError,
+            suffixIcon: IconButton(
+              tooltip: 'Detect link information',
+              onPressed: (_detecting || _searchingTitle) ? null : _detect,
+              icon: _detecting
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_fix_high),
+            ),
+          ),
+          validator: optionalHttpUrl,
+          onChanged: _onUrlChanged,
         ),
         if (_imageUrl != null)
           ClipRRect(

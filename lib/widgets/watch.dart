@@ -8,18 +8,36 @@ class Watch<T> extends StatefulWidget {
     required this.stream,
     required this.builder,
     this.initialData,
+    this.streamKey,
   });
 
   final Stream<T> Function() stream;
   final Widget Function(BuildContext context, T data) builder;
   final T? initialData;
 
+  /// Recreates the stream when this value changes. Omit for a stable stream.
+  final Object? streamKey;
+
   @override
   State<Watch<T>> createState() => _WatchState<T>();
 }
 
 class _WatchState<T> extends State<Watch<T>> {
-  late final Stream<T> _stream = widget.stream();
+  late Stream<T> _stream;
+
+  @override
+  void initState() {
+    super.initState();
+    _stream = widget.stream();
+  }
+
+  @override
+  void didUpdateWidget(covariant Watch<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.streamKey != widget.streamKey) {
+      _stream = widget.stream();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

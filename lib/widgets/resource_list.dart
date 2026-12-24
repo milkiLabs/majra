@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 const listPadding = EdgeInsets.fromLTRB(16, 16, 16, 96);
 
 /// Resources grouped by status. Used by both Home and Subject pages.
-class ResourceList extends StatelessWidget {
+class ResourceList extends StatefulWidget {
   const ResourceList({
     super.key,
     this.subjectId,
@@ -28,13 +28,59 @@ class ResourceList extends StatelessWidget {
   final String emptyHint;
 
   @override
+  State<ResourceList> createState() => _ResourceListState();
+}
+
+class _ResourceListState extends State<ResourceList> {
+  static const _pageSize = 3;
+
+  int _visibleCount = _pageSize;
+  bool _loadingMore = false;
+  List<ResourceEntry>? _cachedEntries;
+
+  @override
+  void didUpdateWidget(covariant ResourceList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.subjectId != widget.subjectId) {
+      _visibleCount = _pageSize;
+      _loadingMore = false;
+      _cachedEntries = null;
+    }
+  }
+
+  void _loadMore() {
+    if (_loadingMore || _cachedEntries == null) return;
+    setState(() {
+      _loadingMore = true;
+      _visibleCount += _pageSize;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Watch(
-      key: ValueKey(subjectId),
-      stream: () => db.watchResources(subjectId: subjectId),
-      builder: (context, entries) {
+    final isPaginated = widget.subjectId != null;
+    // Keep one live query over the revealed prefix; the extra row is a lookahead.
+    final queryLimit = isPaginated ? _visibleCount + 1 : null;
+
+    return Watch<List<ResourceEntry>>(
+      key: ValueKey(widget.subjectId),
+      streamKey: queryLimit,
+      stream: () =>
+          db.watchResources(subjectId: widget.subjectId, limit: queryLimit),
+      initialData: _cachedEntries,
+      builder: (context, queryEntries) {
+        final hasMore = isPaginated && queryEntries.length > _visibleCount;
+        final entries = isPaginated
+            ? queryEntries.take(_visibleCount).toList()
+            : queryEntries;
+
+        if (_loadingMore && entries.length > (_cachedEntries?.length ?? 0)) {
+          _loadingMore = false;
+        }
+        _cachedEntries = entries;
+
         final groups = [
-          for (final status in statuses)
+          for (final status in widget.statuses)
             (
               status: status,
               entries: entries
@@ -46,8 +92,8 @@ class ResourceList extends StatelessWidget {
         if (groups.isEmpty) {
           return EmptyState(
             icon: Icons.task_alt,
-            title: emptyTitle,
-            hint: emptyHint,
+            title: widget.emptyTitle,
+            hint: widget.emptyHint,
           );
         }
 
@@ -75,9 +121,27 @@ class ResourceList extends StatelessWidget {
                   return _ResourceTile(
                     key: ValueKey(entry.resource.id),
                     entry: entry,
-                    showSubject: subjectId == null,
+                    showSubject: widget.subjectId == null,
                   );
                 },
+              ),
+            ),
+          );
+        }
+
+        if (hasMore || _loadingMore) {
+          slivers.add(
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: _loadingMore
+                      ? const CircularProgressIndicator()
+                      : OutlinedButton(
+                          onPressed: _loadMore,
+                          child: const Text('Load more'),
+                        ),
+                ),
               ),
             ),
           );
