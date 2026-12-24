@@ -32,7 +32,6 @@ final router = GoRouter(
                       _ => null,
                     };
 
-                    // The key resets page state when the subject changes.
                     return SubjectPage(
                       key: ValueKey(id),
                       subjectId: id,

@@ -33,32 +33,17 @@ class ResourceList extends StatelessWidget {
       key: ValueKey(subjectId),
       stream: () => db.watchResources(subjectId: subjectId),
       builder: (context, entries) {
-        final children = <Widget>[];
-
-        for (final status in statuses) {
-          final group = entries.where((e) => e.resource.status == status);
-          if (group.isEmpty) continue;
-
-          children.add(
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-              child: Text(
-                status.label,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+        final groups = [
+          for (final status in statuses)
+            (
+              status: status,
+              entries: entries
+                  .where((entry) => entry.resource.status == status)
+                  .toList(),
             ),
-          );
-          children.addAll([
-            for (final entry in group)
-              _ResourceTile(
-                key: ValueKey(entry.resource.id),
-                entry: entry,
-                showSubject: subjectId == null,
-              ),
-          ]);
-        }
+        ].where((group) => group.entries.isNotEmpty).toList();
 
-        if (children.isEmpty) {
+        if (groups.isEmpty) {
           return EmptyState(
             icon: Icons.task_alt,
             title: emptyTitle,
@@ -66,7 +51,40 @@ class ResourceList extends StatelessWidget {
           );
         }
 
-        return ListView(padding: listPadding, children: children);
+        final slivers = <Widget>[];
+        for (var index = 0; index < groups.length; index++) {
+          final group = groups[index];
+          slivers.add(
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, index == 0 ? 24 : 8, 20, 8),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  group.status.label,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+          );
+          slivers.add(
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList.builder(
+                itemCount: group.entries.length,
+                itemBuilder: (context, itemIndex) {
+                  final entry = group.entries[itemIndex];
+                  return _ResourceTile(
+                    key: ValueKey(entry.resource.id),
+                    entry: entry,
+                    showSubject: subjectId == null,
+                  );
+                },
+              ),
+            ),
+          );
+        }
+        slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 96)));
+
+        return CustomScrollView(slivers: slivers);
       },
     );
   }

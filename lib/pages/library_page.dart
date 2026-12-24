@@ -29,20 +29,21 @@ class LibraryPage extends StatelessWidget {
             );
           }
 
-          return ListView(
+          return ListView.builder(
             padding: listPadding,
-            children: [
-              for (final subject in subjects)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.book_outlined),
-                    title: Text(subject.name),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        context.go('/library/${subject.id}', extra: subject),
-                  ),
+            itemCount: subjects.length,
+            itemBuilder: (context, index) {
+              final subject = subjects[index];
+              return Card(
+                child: ListTile(
+                  leading: const Icon(Icons.book_outlined),
+                  title: Text(subject.name),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      context.go('/library/${subject.id}', extra: subject),
                 ),
-            ],
+              );
+            },
           );
         },
       ),
