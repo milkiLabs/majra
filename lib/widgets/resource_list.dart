@@ -79,17 +79,20 @@ class _ResourceListState extends State<ResourceList> {
         }
         _cachedEntries = entries;
 
-        final groups = [
-          for (final status in widget.statuses)
-            (
-              status: status,
-              entries: entries
-                  .where((entry) => entry.resource.status == status)
-                  .toList(),
-            ),
-        ].where((group) => group.entries.isNotEmpty).toList();
+        final isSubjectList = widget.subjectId != null;
+        final groups = isSubjectList
+            ? const <({ResourceStatus status, List<ResourceEntry> entries})>[]
+            : [
+                for (final status in widget.statuses)
+                  (
+                    status: status,
+                    entries: entries
+                        .where((entry) => entry.resource.status == status)
+                        .toList(),
+                  ),
+              ].where((group) => group.entries.isNotEmpty).toList();
 
-        if (groups.isEmpty) {
+        if (entries.isEmpty || (!isSubjectList && groups.isEmpty)) {
           return EmptyState(
             icon: Icons.task_alt,
             title: widget.emptyTitle,
@@ -98,35 +101,53 @@ class _ResourceListState extends State<ResourceList> {
         }
 
         final slivers = <Widget>[];
-        for (var index = 0; index < groups.length; index++) {
-          final group = groups[index];
+        if (isSubjectList) {
           slivers.add(
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(20, index == 0 ? 24 : 8, 20, 8),
-              sliver: SliverToBoxAdapter(
-                child: Text(
-                  group.status.label,
-                  style: Theme.of(context).textTheme.titleMedium,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              sliver: SliverList.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, index) => _ResourceTile(
+                  key: ValueKey(entries[index].resource.id),
+                  entry: entries[index],
+                  showSubject: false,
+                  showStatusPill: true,
                 ),
               ),
             ),
           );
-          slivers.add(
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverList.builder(
-                itemCount: group.entries.length,
-                itemBuilder: (context, itemIndex) {
-                  final entry = group.entries[itemIndex];
-                  return _ResourceTile(
-                    key: ValueKey(entry.resource.id),
-                    entry: entry,
-                    showSubject: widget.subjectId == null,
-                  );
-                },
+        } else {
+          for (var index = 0; index < groups.length; index++) {
+            final group = groups[index];
+            slivers.add(
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, index == 0 ? 24 : 8, 20, 8),
+                sliver: SliverToBoxAdapter(
+                  child: Text(
+                    group.status.label,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
               ),
-            ),
-          );
+            );
+            slivers.add(
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList.builder(
+                  itemCount: group.entries.length,
+                  itemBuilder: (context, itemIndex) {
+                    final entry = group.entries[itemIndex];
+                    return _ResourceTile(
+                      key: ValueKey(entry.resource.id),
+                      entry: entry,
+                      showSubject: true,
+                      showStatusPill: false,
+                    );
+                  },
+                ),
+              ),
+            );
+          }
         }
 
         if (hasMore || _loadingMore) {
@@ -198,15 +219,64 @@ class _ThumbnailState extends State<_Thumbnail> {
   }
 }
 
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.status});
+
+  final ResourceStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (background, foreground) = switch (status) {
+      ResourceStatus.inProgress => (
+        colors.primaryContainer,
+        colors.onPrimaryContainer,
+      ),
+      ResourceStatus.later => (
+        colors.tertiaryContainer,
+        colors.onTertiaryContainer,
+      ),
+      ResourceStatus.completed => (
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+      ),
+    };
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              status.label,
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: foreground),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.arrow_drop_down, color: foreground, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ResourceTile extends StatelessWidget {
   const _ResourceTile({
     super.key,
     required this.entry,
     required this.showSubject,
+    required this.showStatusPill,
   });
 
   final ResourceEntry entry;
   final bool showSubject;
+  final bool showStatusPill;
 
   Future<void> _delete(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -253,21 +323,45 @@ class _ResourceTile extends StatelessWidget {
           '/library/${subject.id}/resources/${resource.id}',
           extra: entry,
         ),
-        trailing: PopupMenuButton<void>(
-          itemBuilder: (_) => [
-            for (final status in ResourceStatus.values)
-              CheckedPopupMenuItem<void>(
-                checked: status == resource.status,
-                onTap: () => db.setStatus(resource.id, status),
-                child: Text(status.label),
+        trailing: showStatusPill
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PopupMenuButton<ResourceStatus>(
+                    tooltip: 'Change status',
+                    onSelected: (status) => db.setStatus(resource.id, status),
+                    itemBuilder: (_) => [
+                      for (final status in ResourceStatus.values)
+                        CheckedPopupMenuItem<ResourceStatus>(
+                          value: status,
+                          checked: status == resource.status,
+                          child: Text(status.label),
+                        ),
+                    ],
+                    child: _StatusPill(status: resource.status),
+                  ),
+                  IconButton(
+                    tooltip: 'Delete resource',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _delete(context),
+                  ),
+                ],
+              )
+            : PopupMenuButton<void>(
+                itemBuilder: (_) => [
+                  for (final status in ResourceStatus.values)
+                    CheckedPopupMenuItem<void>(
+                      checked: status == resource.status,
+                      onTap: () => db.setStatus(resource.id, status),
+                      child: Text(status.label),
+                    ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem<void>(
+                    onTap: () => _delete(context),
+                    child: const Text('Delete'),
+                  ),
+                ],
               ),
-            const PopupMenuDivider(),
-            PopupMenuItem<void>(
-              onTap: () => _delete(context),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
       ),
     );
   }
