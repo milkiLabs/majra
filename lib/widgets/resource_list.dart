@@ -35,8 +35,7 @@ class _ResourceListState extends State<ResourceList> {
   int _visibleCount = _pageSize;
   late Stream<List<ResourceEntry>> _stream;
 
-  int? get _queryLimit =>
-      widget.subjectId == null ? null : _visibleCount + _pageSize + 1;
+  int get _queryLimit => _visibleCount + _pageSize + 1;
 
   Stream<List<ResourceEntry>> _watchResources() => db.watchResources(
     subjectId: widget.subjectId,
@@ -60,13 +59,8 @@ class _ResourceListState extends State<ResourceList> {
     }
   }
 
-  void _loadMore(
-    List<ResourceEntry> entries,
-    bool queryReady,
-    int? queryLimit,
-  ) {
+  void _loadMore(List<ResourceEntry> entries, bool queryReady, int queryLimit) {
     if (!queryReady ||
-        queryLimit == null ||
         queryLimit != _queryLimit ||
         entries.length <= _visibleCount) {
       return;
@@ -83,8 +77,6 @@ class _ResourceListState extends State<ResourceList> {
 
   @override
   Widget build(BuildContext context) {
-    final isPaginated = widget.subjectId != null;
-
     return StreamBuilder<List<ResourceEntry>>(
       key: ValueKey((widget.subjectId, widget.status)),
       stream: _stream,
@@ -101,15 +93,11 @@ class _ResourceListState extends State<ResourceList> {
         final queryReady = snapshot.connectionState != ConnectionState.waiting;
         final queryLimit = _queryLimit;
         final hasReadyNextPage =
-            isPaginated &&
             queryReady &&
-            queryLimit != null &&
             queryEntries.length > _visibleCount &&
             (queryEntries.length >= _visibleCount + _pageSize ||
                 queryEntries.length < queryLimit);
-        final entries = isPaginated
-            ? queryEntries.take(_visibleCount).toList()
-            : queryEntries;
+        final entries = queryEntries.take(_visibleCount).toList();
 
         if (entries.isEmpty) {
           return EmptyState(
