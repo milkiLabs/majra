@@ -1,6 +1,9 @@
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 import 'package:majra/services/link_info.dart' show requestHeaders;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -13,12 +16,12 @@ final _directory = getApplicationSupportDirectory().then(
 /// Downloads in progress, so the same image is never fetched twice at once.
 final _pending = <int, Future<File?>>{};
 
+// Resolves the path; it doesn't imply the cached file exists.
 Future<File> _fileFor(int id) async {
   return File(p.join((await _directory).path, '$id'));
 }
 
-/// The local copy, downloaded first if missing. Null if it can't be fetched,
-/// in which case the next call tries again.
+/// The local copy, downloaded first if missing. Null if it can't be fetched.
 Future<File?> resourceImage(int id, String url) {
   return _pending[id] ??= _load(id, url).whenComplete(() {
     _pending.remove(id);
@@ -35,7 +38,8 @@ Future<File?> _load(int id, String url) async {
     final imageBytes = await _fetchImage(url);
     if (imageBytes == null) return null;
 
-    return await _saveToDisk(id, imageBytes);
+    final optimizedBytes = await _compressForStorage(imageBytes);
+    return await _saveToDisk(id, optimizedBytes);
   } catch (_) {
     return null;
   }
@@ -56,6 +60,45 @@ Future<List<int>?> _fetchImage(String url) async {
     return null;
   }
   return response.bodyBytes;
+}
+
+const _minimumBytesToCompress = 128 * 1024;
+
+Future<Uint8List> _compressForStorage(List<int> bytes) {
+  final imageBytes = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
+  if (imageBytes.lengthInBytes <= _minimumBytesToCompress) {
+    return Future.value(imageBytes);
+  }
+  return Isolate.run(() => _compressImageBytes(imageBytes));
+}
+
+// NOTE: try this if performance becomes an issue:
+// https://pub.dev/packages/flutter_caesium_ffi/
+Uint8List _compressImageBytes(Uint8List bytes) {
+  try {
+    final decoder = img.findDecoderForData(bytes);
+    if (decoder == null) return bytes;
+
+    final info = decoder.startDecode(bytes);
+    if (info == null || info.numFrames != 1) return bytes;
+
+    final decoded = decoder.decode(bytes, frame: 0);
+    if (decoded == null) return bytes;
+
+    final hasTransparency = decoded.any(
+      (pixel) => pixel.a < pixel.maxChannelValue,
+    );
+    final compressed = img.encodeWebP(
+      decoded,
+      lossless: hasTransparency,
+      quality: 82,
+      alphaQuality: 100,
+    );
+
+    return compressed.length < bytes.length ? compressed : bytes;
+  } catch (_) {
+    return bytes;
+  }
 }
 
 Future<File> _saveToDisk(int id, List<int> imageBytes) async {

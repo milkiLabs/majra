@@ -45,6 +45,7 @@ dependencies:
   http: ^1.7.0
   html: ^0.15.8
   path: ^1.9.1
+  image: ^4.14.0
 
 dev_dependencies:
   flutter_test:
