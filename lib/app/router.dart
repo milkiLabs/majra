@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/pages/home_page.dart';
 import 'package:majra/pages/library_page.dart';
-import 'package:majra/pages/resource_page.dart';
+import 'package:majra/pages/resource_page/resource_page.dart';
 import 'package:majra/pages/subject_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:swipeable_page_route/swipeable_page_route.dart';

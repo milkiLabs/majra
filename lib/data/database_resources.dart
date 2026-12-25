@@ -74,6 +74,16 @@ extension ResourceQueries on AppDatabase {
         .write(ResourcesCompanion(status: Value(status)));
   }
 
+  Future<void> setRating(int id, int? rating) {
+    return (update(resources)..where((resource) => resource.id.equals(id)))
+        .write(ResourcesCompanion(rating: Value(rating)));
+  }
+
+  Future<void> setNotes(int id, String? notes) {
+    return (update(resources)..where((resource) => resource.id.equals(id)))
+        .write(ResourcesCompanion(notes: Value(notes)));
+  }
+
   Future<void> deleteResource(int id) {
     return (delete(
       resources,
