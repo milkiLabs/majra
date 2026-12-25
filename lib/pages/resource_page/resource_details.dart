@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
-import 'package:majra/dialogs/dialogs.dart';
 import 'package:majra/pages/resource_page/resource_classification_editor.dart';
 import 'package:majra/pages/resource_page/resource_cover.dart';
 import 'package:majra/pages/resource_page/resource_link_panel.dart';
@@ -93,15 +92,6 @@ class ResourceDetails extends StatelessWidget {
       appBar: AppBar(
         title: Text(resource.title),
         actions: [
-          IconButton(
-            tooltip: 'Edit resource',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => showResourceDialog(
-              context,
-              subjectId: entry.subject.id,
-              resource: resource,
-            ),
-          ),
           IconButton(
             tooltip: 'Delete resource',
             icon: const Icon(Icons.delete_outline),
