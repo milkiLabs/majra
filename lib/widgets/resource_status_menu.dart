@@ -1,4 +1,5 @@
 import 'package:majra/data/database.dart';
+import 'package:majra/widgets/resource_menu_pill.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceStatusMenu extends StatelessWidget {
@@ -24,54 +25,29 @@ class ResourceStatusMenu extends StatelessWidget {
             child: Text(option.label),
           ),
       ],
-      child: _StatusPill(status: status),
+      child: ResourceMenuPill(
+        label: status.label,
+        background: _statusBackground(context, status),
+        foreground: _statusForeground(context, status),
+      ),
     );
   }
-}
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.status});
-
-  final ResourceStatus status;
-
-  @override
-  Widget build(BuildContext context) {
+  Color _statusBackground(BuildContext context, ResourceStatus status) {
     final colors = Theme.of(context).colorScheme;
-    final (background, foreground) = switch (status) {
-      ResourceStatus.inProgress => (
-        colors.primaryContainer,
-        colors.onPrimaryContainer,
-      ),
-      ResourceStatus.later => (
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
-      ),
-      ResourceStatus.completed => (
-        colors.secondaryContainer,
-        colors.onSecondaryContainer,
-      ),
+    return switch (status) {
+      ResourceStatus.inProgress => colors.primaryContainer,
+      ResourceStatus.later => colors.tertiaryContainer,
+      ResourceStatus.completed => colors.secondaryContainer,
     };
+  }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              status.label,
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: foreground),
-            ),
-            const SizedBox(width: 2),
-            Icon(Icons.arrow_drop_down, color: foreground, size: 18),
-          ],
-        ),
-      ),
-    );
+  Color _statusForeground(BuildContext context, ResourceStatus status) {
+    final colors = Theme.of(context).colorScheme;
+    return switch (status) {
+      ResourceStatus.inProgress => colors.onPrimaryContainer,
+      ResourceStatus.later => colors.onTertiaryContainer,
+      ResourceStatus.completed => colors.onSecondaryContainer,
+    };
   }
 }

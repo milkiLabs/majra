@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
-import 'package:majra/pages/resource_page/resource_classification_editor.dart';
+import 'package:majra/pages/resource_page/resource_classification_controls.dart';
 import 'package:majra/pages/resource_page/resource_cover.dart';
 import 'package:majra/pages/resource_page/resource_link_panel.dart';
 import 'package:majra/pages/resource_page/resource_notes_editor.dart';
@@ -114,7 +114,7 @@ class ResourceDetails extends StatelessWidget {
                 children: [
                   ResourceLinkPanel(resource: resource),
                   const SizedBox(height: 20),
-                  ResourceClassificationEditor(
+                  ResourceClassificationControls(
                     entry: entry,
                     updateSubjectRouteOnChange: updateSubjectRouteOnChange,
                   ),

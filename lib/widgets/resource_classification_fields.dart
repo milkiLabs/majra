@@ -1,4 +1,5 @@
 import 'package:majra/data/database.dart';
+import 'package:majra/widgets/resource_menu_pill.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceSubjectField extends StatefulWidget {
@@ -70,6 +71,85 @@ class ResourceTypeField extends StatelessWidget {
           DropdownMenuItem(value: type, child: Text(type.label)),
       ],
       onChanged: onChanged,
+    );
+  }
+}
+
+class ResourceSubjectMenu extends StatefulWidget {
+  const ResourceSubjectMenu({
+    super.key,
+    required this.subject,
+    required this.onChanged,
+  });
+
+  final Subject subject;
+  final ValueChanged<Subject> onChanged;
+
+  @override
+  State<ResourceSubjectMenu> createState() => _ResourceSubjectMenuState();
+}
+
+class _ResourceSubjectMenuState extends State<ResourceSubjectMenu> {
+  late final Stream<List<Subject>> _subjects = db.watchSubjects();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return StreamBuilder<List<Subject>>(
+      stream: _subjects,
+      builder: (context, snapshot) {
+        final subjects = snapshot.data ?? const <Subject>[];
+        return PopupMenuButton<Subject>(
+          tooltip: 'Change subject',
+          onSelected: widget.onChanged,
+          itemBuilder: (_) => [
+            for (final subject in subjects)
+              CheckedPopupMenuItem<Subject>(
+                value: subject,
+                checked: subject.id == widget.subject.id,
+                child: Text(subject.name),
+              ),
+          ],
+          child: ResourceMenuPill(
+            label: widget.subject.name,
+            background: colors.surfaceContainerHighest,
+            foreground: colors.onSurface,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class ResourceTypeMenu extends StatelessWidget {
+  const ResourceTypeMenu({
+    super.key,
+    required this.type,
+    required this.onChanged,
+  });
+
+  final ResourceType type;
+  final ValueChanged<ResourceType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return PopupMenuButton<ResourceType>(
+      tooltip: 'Change type',
+      onSelected: onChanged,
+      itemBuilder: (_) => [
+        for (final option in ResourceType.values)
+          CheckedPopupMenuItem<ResourceType>(
+            value: option,
+            checked: option == type,
+            child: Text(option.label),
+          ),
+      ],
+      child: ResourceMenuPill(
+        label: type.label,
+        background: colors.surfaceContainerHighest,
+        foreground: colors.onSurface,
+      ),
     );
   }
 }
