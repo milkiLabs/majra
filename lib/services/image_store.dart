@@ -25,26 +25,46 @@ Future<File?> resourceImage(int id, String url) {
   });
 }
 
+// Try to load the image from disk, downloading it if it doesn't exist.
+// Returns null if the download fails or the response is not an image.
 Future<File?> _load(int id, String url) async {
   try {
-    final file = await _fileFor(id);
-    if (await file.exists()) return file;
+    final localFile = await _loadFromDisk(id);
+    if (localFile != null) return localFile;
 
-    final response = await http
-        .get(Uri.parse(url), headers: requestHeaders)
-        .timeout(const Duration(seconds: 15));
-    final contentType = response.headers['content-type'] ?? '';
-    if (response.statusCode != 200 || !contentType.startsWith('image/')) {
-      return null;
-    }
+    final imageBytes = await _fetchImage(url);
+    if (imageBytes == null) return null;
 
-    // Write then rename, so a half-written file is never used.
-    final partial = File('${file.path}.part');
-    await partial.writeAsBytes(response.bodyBytes, flush: true);
-    return await partial.rename(file.path);
+    return await _saveToDisk(id, imageBytes);
   } catch (_) {
     return null;
   }
+}
+
+Future<File?> _loadFromDisk(int id) async {
+  final file = await _fileFor(id);
+  if (await file.exists()) return file;
+  return null;
+}
+
+Future<List<int>?> _fetchImage(String url) async {
+  final response = await http
+      .get(Uri.parse(url), headers: requestHeaders)
+      .timeout(const Duration(seconds: 30));
+  final contentType = response.headers['content-type'] ?? '';
+  if (response.statusCode != 200 || !contentType.startsWith('image/')) {
+    return null;
+  }
+  return response.bodyBytes;
+}
+
+Future<File> _saveToDisk(int id, List<int> imageBytes) async {
+  final file = await _fileFor(id);
+  final partial = File('${file.path}.part');
+
+  // Write then rename, so a half-written file is never used.
+  await partial.writeAsBytes(imageBytes, flush: true);
+  return partial.rename(file.path);
 }
 
 Future<void> deleteResourceImage(int id) async {
