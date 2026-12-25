@@ -46,6 +46,7 @@ dependencies:
   html: ^0.15.8
   path: ^1.9.1
   image: ^4.14.0
+  swipeable_page_route: ^0.4.8
 
 dev_dependencies:
   flutter_test:
