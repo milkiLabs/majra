@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/dialogs.dart';
 import 'package:majra/widgets/empty_state.dart';
-import 'package:majra/widgets/resource_list.dart';
+
 import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +30,7 @@ class LibraryPage extends StatelessWidget {
           }
 
           return ListView.builder(
-            padding: listPadding,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             itemCount: subjects.length,
             itemBuilder: (context, index) {
               final subject = subjects[index];
