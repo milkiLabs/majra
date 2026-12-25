@@ -13,24 +13,34 @@ Future<void> showResourceDialog(
   BuildContext context, {
   int? subjectId,
   Resource? resource,
-}) {
-  return showDialog<void>(
+}) async {
+  if (resource == null) {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _ResourceEditor(subjectId: subjectId, fullPage: true),
+      ),
+    );
+    return;
+  }
+
+  await showDialog<void>(
     context: context,
-    builder: (_) => _ResourceDialog(subjectId: subjectId, resource: resource),
+    builder: (_) => _ResourceEditor(subjectId: subjectId, resource: resource),
   );
 }
 
-class _ResourceDialog extends StatefulWidget {
-  const _ResourceDialog({this.subjectId, this.resource});
+class _ResourceEditor extends StatefulWidget {
+  const _ResourceEditor({this.subjectId, this.resource, this.fullPage = false});
 
   final int? subjectId;
   final Resource? resource;
+  final bool fullPage;
 
   @override
-  State<_ResourceDialog> createState() => _ResourceDialogState();
+  State<_ResourceEditor> createState() => _ResourceEditorState();
 }
 
-class _ResourceDialogState extends State<_ResourceDialog> {
+class _ResourceEditorState extends State<_ResourceEditor> {
   late final TextEditingController _notes;
   late final Stream<List<Subject>> _subjects;
   final _tagsKey = GlobalKey<ResourceTagsFieldState>();
@@ -121,6 +131,7 @@ class _ResourceDialogState extends State<_ResourceDialog> {
   Widget build(BuildContext context) {
     return FormDialog(
       title: widget.resource == null ? 'New resource' : 'Edit resource',
+      fullPage: widget.fullPage,
       onSave: _save,
       fields: (submit) => [
         ResourceLinkFields(

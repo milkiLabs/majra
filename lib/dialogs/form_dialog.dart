@@ -23,10 +23,12 @@ class FormDialog extends StatefulWidget {
     required this.title,
     required this.onSave,
     required this.fields,
+    this.fullPage = false,
   });
 
   final String title;
   final Future<void> Function() onSave;
+  final bool fullPage;
   final List<Widget> Function(VoidCallback submit) fields;
 
   @override
@@ -60,6 +62,67 @@ class _FormDialogState extends State<FormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final form = Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          ...widget.fields(_submit),
+          if (_error != null)
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+        ],
+      ),
+    );
+    final actions = [
+      TextButton(
+        onPressed: _saving ? null : () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _saving ? null : _submit,
+        child: const Text('Save'),
+      ),
+    ];
+
+    if (widget.fullPage) {
+      return PopScope(
+        canPop: !_saving,
+        child: Scaffold(
+          appBar: AppBar(title: Text(widget.title)),
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          form,
+                          const SizedBox(height: 24),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: actions,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return PopScope(
       canPop: !_saving,
       child: AlertDialog(
@@ -69,35 +132,10 @@ class _FormDialogState extends State<FormDialog> {
           child: SingleChildScrollView(
             // Keeps the first floating label from being clipped.
             padding: const EdgeInsets.only(top: 8),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 16,
-                children: [
-                  ...widget.fields(_submit),
-                  if (_error != null)
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            child: form,
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: _saving ? null : _submit,
-            child: const Text('Save'),
-          ),
-        ],
+        actions: actions,
       ),
     );
   }

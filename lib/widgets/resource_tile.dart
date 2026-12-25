@@ -20,6 +20,7 @@ class ResourceTile extends StatelessWidget {
     final (:resource, :subject) = entry;
     final details = [
       if (showSubject) subject.name,
+      // TODO: show tags instead or url?
       if (resource.url.isNotEmpty) resource.url,
     ].join(' · ');
 
