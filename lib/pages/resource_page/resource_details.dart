@@ -5,6 +5,7 @@ import 'package:majra/pages/resource_page/resource_cover.dart';
 import 'package:majra/pages/resource_page/resource_notes_editor.dart';
 import 'package:majra/pages/resource_page/resource_rating_editor.dart';
 import 'package:majra/services/image_store.dart';
+import 'package:majra/widgets/resource_status_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -78,6 +79,18 @@ class ResourceDetails extends StatelessWidget {
     }
   }
 
+  Future<void> _saveStatus(BuildContext context, ResourceStatus status) async {
+    try {
+      await db.setStatus(entry.resource.id, status);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update the resource.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final resource = entry.resource;
@@ -120,7 +133,10 @@ class ResourceDetails extends StatelessWidget {
                   const SizedBox(height: 20),
                   _DetailRow(label: 'Subject', value: entry.subject.name),
                   _DetailRow(label: 'Type', value: resource.type.label),
-                  _DetailRow(label: 'Status', value: resource.status.label),
+                  _StatusDetailRow(
+                    status: resource.status,
+                    onChanged: (status) => _saveStatus(context, status),
+                  ),
                   const SizedBox(height: 16),
                   Text('Rating', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 6),
@@ -153,6 +169,34 @@ class ResourceDetails extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusDetailRow extends StatelessWidget {
+  const _StatusDetailRow({required this.status, required this.onChanged});
+
+  final ResourceStatus status;
+  final ValueChanged<ResourceStatus> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 84,
+            child: Text(
+              'Status',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          ResourceStatusMenu(status: status, onChanged: onChanged),
         ],
       ),
     );
