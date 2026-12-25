@@ -16,7 +16,7 @@ class HomePage extends StatelessWidget {
         icon: const Icon(Icons.add),
       ),
       body: const ResourceList(
-        statuses: [ResourceStatus.inProgress],
+        status: ResourceStatus.inProgress,
         emptyTitle: 'Nothing in progress',
         emptyHint: 'Resources marked as in progress will show up here.',
       ),
