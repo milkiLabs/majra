@@ -69,10 +69,6 @@ extension ResourceQueries on AppDatabase {
     );
   }
 
-  Future<void> restoreResource(Resource resource) {
-    return into(resources).insert(resource);
-  }
-
   Future<void> setStatus(int id, ResourceStatus status) {
     return (update(resources)..where((resource) => resource.id.equals(id)))
         .write(ResourcesCompanion(status: Value(status)));

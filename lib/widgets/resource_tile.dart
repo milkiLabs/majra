@@ -15,32 +15,6 @@ class ResourceTile extends StatelessWidget {
   final ResourceEntry entry;
   final bool showSubject;
 
-  Future<void> _delete(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final resource = entry.resource;
-    final tagNames = await db.getTagNamesForResource(resource.id);
-
-    await db.deleteResource(resource.id);
-    final snackBar = messenger.showSnackBar(
-      SnackBar(
-        content: Text('Deleted "${resource.title}"'),
-        persist: false,
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () async {
-            await db.restoreResource(resource);
-            await db.setResourceTags(resource.id, tagNames);
-          },
-        ),
-      ),
-    );
-
-    // Keep the image available while undo is possible.
-    if (await snackBar.closed != SnackBarClosedReason.action) {
-      await deleteResourceImage(resource.id);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final (:resource, :subject) = entry;
@@ -60,28 +34,18 @@ class ResourceTile extends StatelessWidget {
           '/library/${subject.id}/resources/${resource.id}',
           extra: entry,
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PopupMenuButton<ResourceStatus>(
-              tooltip: 'Change status',
-              onSelected: (status) => db.setStatus(resource.id, status),
-              itemBuilder: (_) => [
-                for (final status in ResourceStatus.values)
-                  CheckedPopupMenuItem<ResourceStatus>(
-                    value: status,
-                    checked: status == resource.status,
-                    child: Text(status.label),
-                  ),
-              ],
-              child: _StatusPill(status: resource.status),
-            ),
-            IconButton(
-              tooltip: 'Delete resource',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () => _delete(context),
-            ),
+        trailing: PopupMenuButton<ResourceStatus>(
+          tooltip: 'Change status',
+          onSelected: (status) => db.setStatus(resource.id, status),
+          itemBuilder: (_) => [
+            for (final status in ResourceStatus.values)
+              CheckedPopupMenuItem<ResourceStatus>(
+                value: status,
+                checked: status == resource.status,
+                child: Text(status.label),
+              ),
           ],
+          child: _StatusPill(status: resource.status),
         ),
       ),
     );
