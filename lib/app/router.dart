@@ -25,17 +25,20 @@ final router = GoRouter(
                   path: ':subjectId',
                   builder: (_, state) {
                     final id = int.parse(state.pathParameters['subjectId']!);
-                    final extra = state.extra;
-                    final subject = switch (extra) {
-                      Subject subject => subject,
-                      ResourceEntry entry => entry.subject,
-                      _ => null,
+                    final (subject, initialResources) = switch (state.extra) {
+                      Subject subject => (subject, null),
+                      ResourceEntry entry => (entry.subject, null),
+                      SubjectExtra extra => (extra.subject, extra.resources),
+                      _ => (null, null),
                     };
 
                     return SubjectPage(
                       key: ValueKey(id),
                       subjectId: id,
                       initialSubject: subject?.id == id ? subject : null,
+                      initialResources: subject?.id == id
+                          ? initialResources
+                          : null,
                     );
                   },
                   routes: [

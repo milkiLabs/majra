@@ -8,13 +8,18 @@ class ResourceList extends StatefulWidget {
     super.key,
     this.subjectId,
     this.status,
+    this.initialResources,
     required this.emptyTitle,
     required this.emptyHint,
   });
 
+  static const _pageSize = 3;
+  static const initialQueryLimit = _pageSize * 2;
+
   /// When null, lists resources from every subject and shows each subject name.
   final int? subjectId;
   final ResourceStatus? status;
+  final List<ResourceEntry>? initialResources;
   final String emptyTitle;
   final String emptyHint;
 
@@ -23,12 +28,10 @@ class ResourceList extends StatefulWidget {
 }
 
 class _ResourceListState extends State<ResourceList> {
-  static const _pageSize = 3;
-
-  int _visibleCount = _pageSize;
+  int _visibleCount = ResourceList._pageSize;
   late Stream<List<ResourceEntry>> _resources;
 
-  int get _queryLimit => _visibleCount + _pageSize;
+  int get _queryLimit => _visibleCount + ResourceList._pageSize;
 
   Stream<List<ResourceEntry>> _watchResources() => db.watchResources(
     subjectId: widget.subjectId,
@@ -47,14 +50,14 @@ class _ResourceListState extends State<ResourceList> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.subjectId != widget.subjectId ||
         oldWidget.status != widget.status) {
-      _visibleCount = _pageSize;
+      _visibleCount = ResourceList._pageSize;
       _resources = _watchResources();
     }
   }
 
   void _loadNextPage() {
     setState(() {
-      _visibleCount += _pageSize;
+      _visibleCount += ResourceList._pageSize;
       _resources = _watchResources();
     });
   }
@@ -64,6 +67,7 @@ class _ResourceListState extends State<ResourceList> {
     return StreamBuilder<List<ResourceEntry>>(
       key: ValueKey((widget.subjectId, widget.status)),
       stream: _resources,
+      initialData: widget.initialResources,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(child: Text('Error: ${snapshot.error}'));
@@ -75,7 +79,8 @@ class _ResourceListState extends State<ResourceList> {
         final queryEntries = snapshot.data!;
         final visibleEntries = queryEntries.take(_visibleCount).toList();
         final hasNextPage =
-            snapshot.connectionState != ConnectionState.waiting &&
+            (snapshot.connectionState != ConnectionState.waiting ||
+                _visibleCount == ResourceList._pageSize) &&
             queryEntries.length > _visibleCount;
 
         if (visibleEntries.isEmpty) {

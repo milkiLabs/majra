@@ -4,11 +4,19 @@ import 'package:majra/widgets/resource_list.dart';
 import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
+typedef SubjectExtra = ({Subject subject, List<ResourceEntry>? resources});
+
 class SubjectPage extends StatelessWidget {
-  const SubjectPage({super.key, required this.subjectId, this.initialSubject});
+  const SubjectPage({
+    super.key,
+    required this.subjectId,
+    this.initialSubject,
+    this.initialResources,
+  });
 
   final int subjectId;
   final Subject? initialSubject;
+  final List<ResourceEntry>? initialResources;
 
   Future<void> _deleteSubject(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -81,6 +89,11 @@ class SubjectPage extends StatelessWidget {
       ),
       body: ResourceList(
         subjectId: subjectId,
+        initialResources:
+            initialResources?.every((entry) => entry.subject.id == subjectId) ??
+                false
+            ? initialResources
+            : null,
         emptyTitle: 'No resources yet',
         emptyHint: 'Add resources to this subject.',
       ),

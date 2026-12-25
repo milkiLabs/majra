@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/dialogs.dart';
+import 'package:majra/pages/subject_page.dart';
 import 'package:majra/widgets/empty_state.dart';
-
+import 'package:majra/widgets/resource_list.dart';
 import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,17 +37,61 @@ class LibraryPage extends StatelessWidget {
             itemCount: subjects.length,
             itemBuilder: (context, index) {
               final subject = subjects[index];
-              return Card(
-                child: ListTile(
-                  leading: const Icon(Icons.book_outlined),
-                  title: Text(subject.name),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () =>
-                      context.go('/library/${subject.id}', extra: subject),
-                ),
-              );
+              return _SubjectTile(key: ValueKey(subject.id), subject: subject);
             },
           );
+        },
+      ),
+    );
+  }
+}
+
+class _SubjectTile extends StatefulWidget {
+  const _SubjectTile({super.key, required this.subject});
+
+  final Subject subject;
+
+  @override
+  State<_SubjectTile> createState() => _SubjectTileState();
+}
+
+class _SubjectTileState extends State<_SubjectTile> {
+  List<ResourceEntry>? _initialResources;
+  late final StreamSubscription<List<ResourceEntry>> _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = db
+        .watchResources(
+          subjectId: widget.subject.id,
+          limit: ResourceList.initialQueryLimit,
+        )
+        .listen((resources) {
+          _initialResources = resources;
+        });
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final subject = widget.subject;
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.book_outlined),
+        title: Text(subject.name),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () {
+          final SubjectExtra extra = (
+            subject: subject,
+            resources: _initialResources,
+          );
+          context.go('/library/${subject.id}', extra: extra);
         },
       ),
     );
