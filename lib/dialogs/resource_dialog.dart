@@ -16,7 +16,7 @@ Future<void> showResourceDialog(
   Resource? resource,
 }) async {
   if (resource == null) {
-    await Navigator.of(context).push<void>(
+    await Navigator.of(context, rootNavigator: true).push<void>(
       SwipeablePageRoute<void>(
         builder: (_) => _ResourceEditor(subjectId: subjectId, fullPage: true),
       ),

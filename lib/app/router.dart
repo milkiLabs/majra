@@ -143,6 +143,8 @@ class _AppShellState extends State<_AppShell> {
     final atRoot = path == '/' || path == '/library';
 
     return Scaffold(
+      // Keep the shell and bottom bar pinned when a dialog opens the keyboard.
+      resizeToAvoidBottomInset: false,
       body: NotificationListener<ScrollEndNotification>(
         onNotification: _onScrollEnd,
         child: PageView(
@@ -158,6 +160,7 @@ class _AppShellState extends State<_AppShell> {
         ),
       ),
       bottomNavigationBar: NavigationBar(
+        maintainBottomViewPadding: true,
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>
             shell.goBranch(index, initialLocation: index == shell.currentIndex),
