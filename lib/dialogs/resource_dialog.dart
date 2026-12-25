@@ -7,6 +7,7 @@ import 'package:majra/dialogs/resource_link_fields.dart';
 import 'package:majra/dialogs/resource_tags_field.dart';
 import 'package:majra/services/image_store.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:swipeable_page_route/swipeable_page_route.dart';
 
 /// Pass [subjectId] to skip the subject picker. Pass [resource] to edit.
 Future<void> showResourceDialog(
@@ -16,7 +17,7 @@ Future<void> showResourceDialog(
 }) async {
   if (resource == null) {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      SwipeablePageRoute<void>(
         builder: (_) => _ResourceEditor(subjectId: subjectId, fullPage: true),
       ),
     );
