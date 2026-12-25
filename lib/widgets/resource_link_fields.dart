@@ -1,5 +1,5 @@
 import 'package:majra/data/database.dart';
-import 'package:majra/dialogs/form_dialog.dart';
+import 'package:majra/forms/validators.dart';
 import 'package:majra/services/link_info.dart';
 import 'package:majra/services/title_search.dart';
 import 'package:material_ui/material_ui.dart';
@@ -173,6 +173,10 @@ class _ResourceLinkFieldsState extends State<ResourceLinkFields> {
       });
       widget.onDetectedType(info.type);
       _publish();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _urlError = 'Could not detect link information');
+      }
     } finally {
       if (mounted) setState(() => _detecting = false);
     }

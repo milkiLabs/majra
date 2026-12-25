@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:drift/drift.dart' show Value;
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/form_dialog.dart';
-import 'package:majra/dialogs/resource_link_fields.dart';
 import 'package:majra/dialogs/resource_tags_field.dart';
+import 'package:majra/forms/validators.dart';
 import 'package:majra/services/image_store.dart';
+import 'package:majra/widgets/resource_link_fields.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:swipeable_page_route/swipeable_page_route.dart';
 

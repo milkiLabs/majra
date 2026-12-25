@@ -84,6 +84,23 @@ extension ResourceQueries on AppDatabase {
         .write(ResourcesCompanion(notes: Value(notes)));
   }
 
+  Future<void> setResourceLink({
+    required int id,
+    required String title,
+    required String url,
+    required String? imageUrl,
+  }) {
+    return (update(
+      resources,
+    )..where((resource) => resource.id.equals(id))).write(
+      ResourcesCompanion(
+        title: Value(title),
+        url: Value(url),
+        imageUrl: Value(imageUrl),
+      ),
+    );
+  }
+
   Future<void> deleteResource(int id) {
     return (delete(
       resources,

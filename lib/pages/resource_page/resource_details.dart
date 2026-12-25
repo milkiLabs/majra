@@ -2,12 +2,12 @@ import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/dialogs.dart';
 import 'package:majra/pages/resource_page/resource_cover.dart';
+import 'package:majra/pages/resource_page/resource_link_panel.dart';
 import 'package:majra/pages/resource_page/resource_notes_editor.dart';
 import 'package:majra/pages/resource_page/resource_rating_editor.dart';
 import 'package:majra/services/image_store.dart';
 import 'package:majra/widgets/resource_status_menu.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ResourceDetails extends StatelessWidget {
   const ResourceDetails({super.key, required this.entry});
@@ -51,19 +51,6 @@ class ResourceDetails extends StatelessWidget {
       await deleteResourceImage(resource.id);
     } catch (_) {
       // A stale image can be cleaned up later.
-    }
-  }
-
-  Future<void> _openUrl(BuildContext context) async {
-    final uri = Uri.tryParse(entry.resource.url);
-    if (uri != null &&
-        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      return;
-    }
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open this link.')),
-      );
     }
   }
 
@@ -129,7 +116,7 @@ class ResourceDetails extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(resource.title, style: theme.textTheme.headlineSmall),
+                  ResourceLinkPanel(resource: resource),
                   const SizedBox(height: 20),
                   _DetailRow(label: 'Subject', value: entry.subject.name),
                   _DetailRow(label: 'Type', value: resource.type.label),
@@ -148,23 +135,6 @@ class ResourceDetails extends StatelessWidget {
                   Text('Notes', style: theme.textTheme.titleSmall),
                   const SizedBox(height: 6),
                   ResourceNotesEditor(resource: resource),
-                  if (resource.url.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text('Link', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 6),
-                    SelectableText(
-                      resource.url,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () => _openUrl(context),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Open resource'),
-                    ),
-                  ],
                 ],
               ),
             ),
