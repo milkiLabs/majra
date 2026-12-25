@@ -1,8 +1,6 @@
-import 'dart:async';
-
 import 'package:majra/data/database.dart';
 import 'package:majra/services/image_store.dart';
-import 'package:majra/widgets/resource_link_fields.dart';
+import 'package:majra/widgets/resource/resource_link_fields.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,16 +35,11 @@ class _ResourceLinkPanelState extends State<ResourceLinkPanel> {
         url: url,
         imageUrl: link.imageUrl,
       );
-      if (link.imageUrl != resource.imageUrl) {
-        try {
-          await deleteResourceImage(resource.id);
-        } catch (_) {
-          // The updated resource can still be used if stale image cleanup fails.
-        }
-        if (link.imageUrl != null) {
-          unawaited(resourceImage(resource.id, link.imageUrl!));
-        }
-      }
+      await syncResourceImage(
+        resource.id,
+        previousUrl: resource.imageUrl,
+        nextUrl: link.imageUrl,
+      );
       if (mounted) setState(() => _editing = false);
     } catch (_) {
       if (mounted) {

@@ -1,5 +1,5 @@
 import 'package:majra/data/database.dart';
-import 'package:majra/widgets/resource_menu_pill.dart';
+import 'package:majra/widgets/resource/resource_menu_pill.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceSubjectField extends StatefulWidget {

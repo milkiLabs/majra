@@ -18,6 +18,14 @@ class _ResourceNotesEditorState extends State<ResourceNotesEditor> {
   bool _saving = false;
 
   @override
+  void didUpdateWidget(covariant ResourceNotesEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_editing && oldWidget.resource.notes != widget.resource.notes) {
+      _controller.text = widget.resource.notes ?? '';
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -79,19 +87,31 @@ class _ResourceNotesEditorState extends State<ResourceNotesEditor> {
             border: OutlineInputBorder(),
           ),
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: IconButton(
-            tooltip: 'Save notes',
-            onPressed: _saving ? null : _save,
-            icon: _saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
-          ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: _saving
+                  ? null
+                  : () {
+                      _controller.text = widget.resource.notes ?? '';
+                      setState(() => _editing = false);
+                    },
+              child: const Text('Cancel'),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: const Text('Save'),
+            ),
+          ],
         ),
       ],
     );

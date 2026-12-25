@@ -1,6 +1,6 @@
 import 'package:majra/data/database.dart';
 import 'package:majra/widgets/empty_state.dart';
-import 'package:majra/widgets/resource_tile.dart';
+import 'package:majra/widgets/resource/resource_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceList extends StatefulWidget {

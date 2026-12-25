@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
@@ -113,4 +114,19 @@ Future<File> _saveToDisk(int id, List<int> imageBytes) async {
 Future<void> deleteResourceImage(int id) async {
   final file = await _fileFor(id);
   if (await file.exists()) await file.delete();
+}
+
+/// Replaces any cached image for [id] when the image URL changes.
+Future<void> syncResourceImage(
+  int id, {
+  required String? previousUrl,
+  required String? nextUrl,
+}) async {
+  if (nextUrl == previousUrl) return;
+  try {
+    await deleteResourceImage(id);
+  } catch (_) {
+    // A stale image can be cleaned up later.
+  }
+  if (nextUrl != null) unawaited(resourceImage(id, nextUrl));
 }

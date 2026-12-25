@@ -7,12 +7,10 @@ class FormDialog extends StatefulWidget {
     required this.title,
     required this.onSave,
     required this.fields,
-    this.fullPage = false,
   });
 
   final String title;
   final Future<void> Function() onSave;
-  final bool fullPage;
   final List<Widget> Function(VoidCallback submit) fields;
 
   @override
@@ -71,41 +69,6 @@ class _FormDialogState extends State<FormDialog> {
         child: const Text('Save'),
       ),
     ];
-
-    if (widget.fullPage) {
-      return PopScope(
-        canPop: !_saving,
-        child: Scaffold(
-          appBar: AppBar(title: Text(widget.title)),
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          form,
-                          const SizedBox(height: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: actions,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
 
     return PopScope(
       canPop: !_saving,

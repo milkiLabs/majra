@@ -21,7 +21,7 @@ extension TagQueries on AppDatabase {
     return query.watch();
   }
 
-  Future<List<String>> getTagNamesForResource(int resourceId) async {
+  Selectable<String> _resourceTagNamesQuery(int resourceId) {
     final query =
         select(tags).join([
             innerJoin(resourceTags, resourceTags.tagId.equalsExp(tags.id)),
@@ -29,8 +29,15 @@ extension TagQueries on AppDatabase {
           ..where(resourceTags.resourceId.equals(resourceId))
           ..orderBy([OrderingTerm.asc(tags.name)]);
 
-    final rows = await query.get();
-    return rows.map((row) => row.readTable(tags).name).toList();
+    return query.map((row) => row.readTable(tags).name);
+  }
+
+  Stream<List<String>> watchTagNamesForResource(int resourceId) {
+    return _resourceTagNamesQuery(resourceId).watch();
+  }
+
+  Future<List<String>> getTagNamesForResource(int resourceId) {
+    return _resourceTagNamesQuery(resourceId).get();
   }
 
   Future<void> setResourceTags(int resourceId, Iterable<String> names) async {

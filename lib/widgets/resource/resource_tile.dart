@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/services/image_store.dart';
-import 'package:majra/widgets/resource_status_menu.dart';
+import 'package:majra/widgets/resource/resource_status_menu.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceTile extends StatelessWidget {

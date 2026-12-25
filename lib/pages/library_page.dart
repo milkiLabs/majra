@@ -5,7 +5,7 @@ import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/dialogs.dart';
 import 'package:majra/pages/subject_page.dart';
 import 'package:majra/widgets/empty_state.dart';
-import 'package:majra/widgets/resource_list.dart';
+import 'package:majra/widgets/resource/resource_list.dart';
 import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 

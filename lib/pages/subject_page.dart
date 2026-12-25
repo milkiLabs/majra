@@ -1,6 +1,7 @@
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/dialogs.dart';
-import 'package:majra/widgets/resource_list.dart';
+import 'package:majra/pages/resource_page/new_resource_page.dart';
+import 'package:majra/widgets/resource/resource_list.dart';
 import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,7 +85,7 @@ class SubjectPage extends StatelessWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showResourceDialog(context, subjectId: subjectId),
+        onPressed: () => openNewResourcePage(context, subjectId: subjectId),
         icon: const Icon(Icons.add),
         label: const Text('Add resource'),
       ),

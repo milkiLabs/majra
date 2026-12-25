@@ -1,12 +1,13 @@
 import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
-import 'package:majra/pages/resource_page/resource_classification_controls.dart';
 import 'package:majra/pages/resource_page/resource_cover.dart';
 import 'package:majra/pages/resource_page/resource_link_panel.dart';
+import 'package:majra/pages/resource_page/resource_metadata_section.dart';
 import 'package:majra/pages/resource_page/resource_notes_editor.dart';
-import 'package:majra/pages/resource_page/resource_rating_editor.dart';
 import 'package:majra/services/image_store.dart';
-import 'package:majra/widgets/resource_status_menu.dart';
+import 'package:majra/widgets/resource/resource_rating_editor.dart';
+import 'package:majra/widgets/resource/resource_tags_field.dart';
+import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceDetails extends StatelessWidget {
@@ -52,11 +53,11 @@ class ResourceDetails extends StatelessWidget {
     }
 
     router.pop();
-    try {
-      await deleteResourceImage(resource.id);
-    } catch (_) {
-      // A stale image can be cleaned up later.
-    }
+    await syncResourceImage(
+      resource.id,
+      previousUrl: resource.imageUrl,
+      nextUrl: null,
+    );
   }
 
   Future<void> _saveRating(BuildContext context, int? rating) async {
@@ -71,13 +72,13 @@ class ResourceDetails extends StatelessWidget {
     }
   }
 
-  Future<void> _saveStatus(BuildContext context, ResourceStatus status) async {
+  Future<void> _saveTags(BuildContext context, List<String> tags) async {
     try {
-      await db.setStatus(entry.resource.id, status);
+      await db.setResourceTags(entry.resource.id, tags);
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not update the resource.')),
+          const SnackBar(content: Text('Could not update tags.')),
         );
       }
     }
@@ -99,73 +100,58 @@ class ResourceDetails extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: [
-          if (resource.imageUrl != null) ...[
-            ResourceCover(resource: resource),
-            const SizedBox(height: 16),
-          ],
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ResourceLinkPanel(resource: resource),
-                  const SizedBox(height: 20),
-                  ResourceClassificationControls(
-                    entry: entry,
-                    updateSubjectRouteOnChange: updateSubjectRouteOnChange,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              if (resource.imageUrl != null) ...[
+                ResourceCover(resource: resource),
+                const SizedBox(height: 16),
+              ],
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ResourceLinkPanel(resource: resource),
+                      const SizedBox(height: 20),
+                      ResourceMetadataSection(
+                        entry: entry,
+                        updateSubjectRouteOnChange: updateSubjectRouteOnChange,
+                      ),
+                      const SizedBox(height: 16),
+                      Text('Rating', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 6),
+                      ResourceRatingEditor(
+                        rating: resource.rating,
+                        onChanged: (rating) => _saveRating(context, rating),
+                      ),
+                      const SizedBox(height: 20),
+                      Text('Notes', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 6),
+                      ResourceNotesEditor(resource: resource),
+                      const SizedBox(height: 20),
+                      Text('Tags', style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 6),
+                      Watch<List<String>>(
+                        key: ValueKey('tags-${resource.id}'),
+                        stream: () => db.watchTagNamesForResource(resource.id),
+                        initialData: const [],
+                        builder: (context, tags) => ResourceTagsField(
+                          tags: tags,
+                          onChanged: (nextTags) => _saveTags(context, nextTags),
+                        ),
+                      ),
+                    ],
                   ),
-                  _StatusDetailRow(
-                    status: resource.status,
-                    onChanged: (status) => _saveStatus(context, status),
-                  ),
-                  const SizedBox(height: 16),
-                  Text('Rating', style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 6),
-                  ResourceRatingEditor(
-                    rating: resource.rating,
-                    onChanged: (rating) => _saveRating(context, rating),
-                  ),
-                  const SizedBox(height: 20),
-                  Text('Notes', style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 6),
-                  ResourceNotesEditor(resource: resource),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusDetailRow extends StatelessWidget {
-  const _StatusDetailRow({required this.status, required this.onChanged});
-
-  final ResourceStatus status;
-  final ValueChanged<ResourceStatus> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 84,
-            child: Text(
-              'Status',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          ResourceStatusMenu(status: status, onChanged: onChanged),
-        ],
+        ),
       ),
     );
   }
