@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/dialogs.dart';
+import 'package:majra/pages/resource_page/resource_classification_editor.dart';
 import 'package:majra/pages/resource_page/resource_cover.dart';
 import 'package:majra/pages/resource_page/resource_link_panel.dart';
 import 'package:majra/pages/resource_page/resource_notes_editor.dart';
@@ -10,9 +11,14 @@ import 'package:majra/widgets/resource_status_menu.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourceDetails extends StatelessWidget {
-  const ResourceDetails({super.key, required this.entry});
+  const ResourceDetails({
+    super.key,
+    required this.entry,
+    required this.updateSubjectRouteOnChange,
+  });
 
   final ResourceEntry entry;
+  final bool updateSubjectRouteOnChange;
 
   Future<void> _delete(BuildContext context) async {
     final resource = entry.resource;
@@ -118,8 +124,10 @@ class ResourceDetails extends StatelessWidget {
                 children: [
                   ResourceLinkPanel(resource: resource),
                   const SizedBox(height: 20),
-                  _DetailRow(label: 'Subject', value: entry.subject.name),
-                  _DetailRow(label: 'Type', value: resource.type.label),
+                  ResourceClassificationEditor(
+                    entry: entry,
+                    updateSubjectRouteOnChange: updateSubjectRouteOnChange,
+                  ),
                   _StatusDetailRow(
                     status: resource.status,
                     onChanged: (status) => _saveStatus(context, status),
@@ -167,35 +175,6 @@ class _StatusDetailRow extends StatelessWidget {
             ),
           ),
           ResourceStatusMenu(status: status, onChanged: onChanged),
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 84,
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(child: Text(value)),
         ],
       ),
     );

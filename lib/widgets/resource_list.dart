@@ -85,7 +85,7 @@ class _ResourceListState extends State<ResourceList> {
 
         if (visibleEntries.isEmpty) {
           return EmptyState(
-            icon: Icons.task_alt,
+            icon: Icons.bookmark_add,
             title: widget.emptyTitle,
             hint: widget.emptyHint,
           );

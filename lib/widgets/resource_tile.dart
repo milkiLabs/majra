@@ -33,7 +33,9 @@ class ResourceTile extends StatelessWidget {
             ? null
             : Text(details, maxLines: 1, overflow: TextOverflow.ellipsis),
         onTap: () => context.push(
-          '/library/${subject.id}/resources/${resource.id}',
+          showSubject
+              ? '/resources/${resource.id}'
+              : '/library/${subject.id}/resources/${resource.id}',
           extra: entry,
         ),
         trailing: ResourceStatusMenu(

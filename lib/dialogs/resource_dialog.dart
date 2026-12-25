@@ -4,8 +4,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:majra/data/database.dart';
 import 'package:majra/dialogs/form_dialog.dart';
 import 'package:majra/dialogs/resource_tags_field.dart';
-import 'package:majra/forms/validators.dart';
 import 'package:majra/services/image_store.dart';
+import 'package:majra/widgets/resource_classification_fields.dart';
 import 'package:majra/widgets/resource_link_fields.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:swipeable_page_route/swipeable_page_route.dart';
@@ -44,7 +44,6 @@ class _ResourceEditor extends StatefulWidget {
 
 class _ResourceEditorState extends State<_ResourceEditor> {
   late final TextEditingController _notes;
-  late final Stream<List<Subject>> _subjects;
   final _tagsKey = GlobalKey<ResourceTagsFieldState>();
 
   late int? _subjectId;
@@ -60,7 +59,6 @@ class _ResourceEditorState extends State<_ResourceEditor> {
     final resource = widget.resource;
 
     _notes = TextEditingController(text: resource?.notes ?? '');
-    _subjects = db.watchSubjects();
     _subjectId = resource?.subjectId ?? widget.subjectId;
     _type = resource?.type ?? ResourceType.video;
     _status = resource?.status ?? ResourceStatus.later;
@@ -146,42 +144,12 @@ class _ResourceEditorState extends State<_ResourceEditor> {
           onSubmit: submit,
         ),
         if (widget.subjectId == null)
-          StreamBuilder<List<Subject>>(
-            stream: _subjects,
-            builder: (context, snapshot) {
-              final subjects = snapshot.data ?? [];
-              return DropdownButtonFormField<int>(
-                initialValue: _subjectId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Subject',
-                  helperText: snapshot.hasData && subjects.isEmpty
-                      ? 'Create a subject in Library first'
-                      : null,
-                ),
-                items: [
-                  for (final subject in subjects)
-                    DropdownMenuItem(
-                      value: subject.id,
-                      child: Text(
-                        subject.name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: (value) => _subjectId = value,
-                validator: (value) => value == null ? 'Required' : null,
-              );
-            },
+          ResourceSubjectField(
+            selectedId: _subjectId,
+            onChanged: (value) => _subjectId = value,
           ),
-        DropdownButtonFormField<ResourceType>(
-          key: ValueKey(_type),
-          initialValue: _type,
-          decoration: const InputDecoration(labelText: 'Type'),
-          items: [
-            for (final type in ResourceType.values)
-              DropdownMenuItem(value: type, child: Text(type.label)),
-          ],
+        ResourceTypeField(
+          selectedType: _type,
           onChanged: (value) {
             if (value == null) return;
             setState(() {

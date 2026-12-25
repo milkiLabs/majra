@@ -9,6 +9,25 @@ import 'package:majra/pages/subject_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:swipeable_page_route/swipeable_page_route.dart';
 
+Page<void> _resourcePage(
+  GoRouterState state, {
+  required bool updateSubjectRouteOnChange,
+}) {
+  final resourceId = int.parse(state.pathParameters['resourceId']!);
+  final extra = state.extra;
+  final entry = extra is ResourceEntry ? extra : null;
+
+  return SwipeablePage<void>(
+    key: state.pageKey,
+    builder: (_) => ResourcePage(
+      key: ValueKey(resourceId),
+      resourceId: resourceId,
+      initialEntry: entry?.resource.id == resourceId ? entry : null,
+      updateSubjectRouteOnChange: updateSubjectRouteOnChange,
+    ),
+  );
+}
+
 // GoRouter configuration
 final router = GoRouter(
   routes: [
@@ -18,7 +37,19 @@ final router = GoRouter(
           _AppShell(shell: shell, children: children),
       branches: [
         StatefulShellBranch(
-          routes: [GoRoute(path: '/', builder: (_, _) => const HomePage())],
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, _) => const HomePage(),
+              routes: [
+                GoRoute(
+                  path: 'resources/:resourceId',
+                  pageBuilder: (_, state) =>
+                      _resourcePage(state, updateSubjectRouteOnChange: false),
+                ),
+              ],
+            ),
+          ],
         ),
         StatefulShellBranch(
           // Build the library up front, so it isn't blank on the first swipe.
@@ -54,24 +85,10 @@ final router = GoRouter(
                   routes: [
                     GoRoute(
                       path: 'resources/:resourceId',
-                      pageBuilder: (_, state) {
-                        final resourceId = int.parse(
-                          state.pathParameters['resourceId']!,
-                        );
-                        final extra = state.extra;
-                        final entry = extra is ResourceEntry ? extra : null;
-
-                        return SwipeablePage(
-                          key: state.pageKey,
-                          builder: (_) => ResourcePage(
-                            key: ValueKey(resourceId),
-                            resourceId: resourceId,
-                            initialEntry: entry?.resource.id == resourceId
-                                ? entry
-                                : null,
-                          ),
-                        );
-                      },
+                      pageBuilder: (_, state) => _resourcePage(
+                        state,
+                        updateSubjectRouteOnChange: true,
+                      ),
                     ),
                   ],
                 ),

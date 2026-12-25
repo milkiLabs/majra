@@ -101,6 +101,18 @@ extension ResourceQueries on AppDatabase {
     );
   }
 
+  Future<void> setClassification(
+    int id, {
+    required int subjectId,
+    required ResourceType type,
+  }) {
+    return (update(
+      resources,
+    )..where((resource) => resource.id.equals(id))).write(
+      ResourcesCompanion(subjectId: Value(subjectId), type: Value(type)),
+    );
+  }
+
   Future<void> deleteResource(int id) {
     return (delete(
       resources,

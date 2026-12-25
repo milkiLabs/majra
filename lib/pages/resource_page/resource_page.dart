@@ -4,9 +4,15 @@ import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResourcePage extends StatelessWidget {
-  const ResourcePage({super.key, required this.resourceId, this.initialEntry});
+  const ResourcePage({
+    super.key,
+    required this.resourceId,
+    required this.updateSubjectRouteOnChange,
+    this.initialEntry,
+  });
 
   final int resourceId;
+  final bool updateSubjectRouteOnChange;
   final ResourceEntry? initialEntry;
 
   @override
@@ -26,7 +32,10 @@ class ResourcePage extends StatelessWidget {
             ),
           );
         }
-        return ResourceDetails(entry: entry);
+        return ResourceDetails(
+          entry: entry,
+          updateSubjectRouteOnChange: updateSubjectRouteOnChange,
+        );
       },
     );
   }
