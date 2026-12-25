@@ -232,15 +232,37 @@ class _RatingDisplay extends StatelessWidget {
   }
 }
 
-class _ResourceCover extends StatelessWidget {
+class _ResourceCover extends StatefulWidget {
   const _ResourceCover({required this.resource});
 
   final Resource resource;
 
   @override
+  State<_ResourceCover> createState() => _ResourceCoverState();
+}
+
+class _ResourceCoverState extends State<_ResourceCover> {
+  late Future<File?>? _image = _loadImage();
+
+  Future<File?>? _loadImage() {
+    final imageUrl = widget.resource.imageUrl;
+    return imageUrl == null
+        ? null
+        : resourceImage(widget.resource.id, imageUrl);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ResourceCover oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resource.id != widget.resource.id ||
+        oldWidget.resource.imageUrl != widget.resource.imageUrl) {
+      _image = _loadImage();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final imageUrl = resource.imageUrl;
-    if (imageUrl == null) return const SizedBox.shrink();
+    if (_image == null) return const SizedBox.shrink();
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -248,20 +270,22 @@ class _ResourceCover extends StatelessWidget {
         height: 220,
         width: double.infinity,
         child: FutureBuilder<File?>(
-          future: resourceImage(resource.id, imageUrl),
+          future: _image,
           builder: (context, snapshot) {
             final file = snapshot.data;
             if (file == null) {
               return ColoredBox(
                 color: Theme.of(context).colorScheme.surfaceContainerLow,
-                child: Center(child: Icon(resource.type.icon, size: 48)),
+                child: Center(
+                  child: Icon(widget.resource.type.icon, size: 48),
+                ),
               );
             }
             return Image.file(
               file,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) =>
-                  Center(child: Icon(resource.type.icon, size: 48)),
+                  Center(child: Icon(widget.resource.type.icon, size: 48)),
             );
           },
         ),
