@@ -1,8 +1,13 @@
 part of 'database.dart';
 
 extension ResourceQueries on AppDatabase {
+  // TODO: split watchResources into different functions?
+  /// Newest first. A resource must match every given filter, including
+  /// all of [tagIds].
   Stream<List<ResourceEntry>> watchResources({
     int? subjectId,
+    Set<int> tagIds = const {},
+    ResourceType? type,
     ResourceStatus? status,
     int? limit,
   }) {
@@ -10,15 +15,20 @@ extension ResourceQueries on AppDatabase {
       innerJoin(subjects, subjects.id.equalsExp(resources.subjectId)),
     ])..orderBy([OrderingTerm.desc(resources.id)]);
 
-    if (subjectId != null && status != null) {
-      query.where(
-        resources.subjectId.equals(subjectId) &
-            resources.status.equals(status.name),
-      );
-    } else if (subjectId != null) {
+    // Repeated where() calls are combined with AND.
+    if (subjectId != null) {
       query.where(resources.subjectId.equals(subjectId));
-    } else if (status != null) {
-      query.where(resources.status.equals(status.name));
+    }
+    if (type != null) query.where(resources.type.equals(type.name));
+    if (status != null) query.where(resources.status.equals(status.name));
+    for (final tagId in tagIds) {
+      query.where(
+        resources.id.isInQuery(
+          selectOnly(resourceTags)
+            ..addColumns([resourceTags.resourceId])
+            ..where(resourceTags.tagId.equals(tagId)),
+        ),
+      );
     }
     if (limit != null) query.limit(limit);
 
@@ -101,6 +111,7 @@ extension ResourceQueries on AppDatabase {
     );
   }
 
+  // TODO: change name to setType
   Future<void> setClassification(
     int id, {
     required int subjectId,

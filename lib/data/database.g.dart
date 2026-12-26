@@ -1155,6 +1155,421 @@ class ResourceTagsCompanion extends UpdateCompanion<ResourceTag> {
   }
 }
 
+class $SavedViewsTable extends SavedViews
+    with TableInfo<$SavedViewsTable, SavedView> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedViewsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _subjectIdMeta = const VerificationMeta(
+    'subjectId',
+  );
+  @override
+  late final GeneratedColumn<int> subjectId = GeneratedColumn<int>(
+    'subject_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES subjects (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<int>, String> tagIds =
+      GeneratedColumn<String>(
+        'tag_ids',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<List<int>>($SavedViewsTable.$convertertagIds);
+  @override
+  late final GeneratedColumnWithTypeConverter<ResourceType?, String> type =
+      GeneratedColumn<String>(
+        'type',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ResourceType?>($SavedViewsTable.$convertertypen);
+  @override
+  late final GeneratedColumnWithTypeConverter<ResourceStatus?, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ResourceStatus?>($SavedViewsTable.$converterstatusn);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    subjectId,
+    tagIds,
+    type,
+    status,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_views';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedView> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('subject_id')) {
+      context.handle(
+        _subjectIdMeta,
+        subjectId.isAcceptableOrUnknown(data['subject_id']!, _subjectIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavedView map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedView(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      subjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subject_id'],
+      ),
+      tagIds: $SavedViewsTable.$convertertagIds.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tag_ids'],
+        )!,
+      ),
+      type: $SavedViewsTable.$convertertypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}type'],
+        ),
+      ),
+      status: $SavedViewsTable.$converterstatusn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        ),
+      ),
+    );
+  }
+
+  @override
+  $SavedViewsTable createAlias(String alias) {
+    return $SavedViewsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<int>, String> $convertertagIds =
+      const IdListConverter();
+  static JsonTypeConverter2<ResourceType, String, String> $convertertype =
+      const EnumNameConverter<ResourceType>(ResourceType.values);
+  static JsonTypeConverter2<ResourceType?, String?, String?> $convertertypen =
+      JsonTypeConverter2.asNullable($convertertype);
+  static JsonTypeConverter2<ResourceStatus, String, String> $converterstatus =
+      const EnumNameConverter<ResourceStatus>(ResourceStatus.values);
+  static JsonTypeConverter2<ResourceStatus?, String?, String?>
+  $converterstatusn = JsonTypeConverter2.asNullable($converterstatus);
+}
+
+class SavedView extends DataClass implements Insertable<SavedView> {
+  final int id;
+  final String name;
+  final int? subjectId;
+  final List<int> tagIds;
+  final ResourceType? type;
+  final ResourceStatus? status;
+  const SavedView({
+    required this.id,
+    required this.name,
+    this.subjectId,
+    required this.tagIds,
+    this.type,
+    this.status,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || subjectId != null) {
+      map['subject_id'] = Variable<int>(subjectId);
+    }
+    {
+      map['tag_ids'] = Variable<String>(
+        $SavedViewsTable.$convertertagIds.toSql(tagIds),
+      );
+    }
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>(
+        $SavedViewsTable.$convertertypen.toSql(type),
+      );
+    }
+    if (!nullToAbsent || status != null) {
+      map['status'] = Variable<String>(
+        $SavedViewsTable.$converterstatusn.toSql(status),
+      );
+    }
+    return map;
+  }
+
+  SavedViewsCompanion toCompanion(bool nullToAbsent) {
+    return SavedViewsCompanion(
+      id: Value(id),
+      name: Value(name),
+      subjectId: subjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subjectId),
+      tagIds: Value(tagIds),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      status: status == null && nullToAbsent
+          ? const Value.absent()
+          : Value(status),
+    );
+  }
+
+  factory SavedView.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedView(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      subjectId: serializer.fromJson<int?>(json['subjectId']),
+      tagIds: serializer.fromJson<List<int>>(json['tagIds']),
+      type: $SavedViewsTable.$convertertypen.fromJson(
+        serializer.fromJson<String?>(json['type']),
+      ),
+      status: $SavedViewsTable.$converterstatusn.fromJson(
+        serializer.fromJson<String?>(json['status']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'subjectId': serializer.toJson<int?>(subjectId),
+      'tagIds': serializer.toJson<List<int>>(tagIds),
+      'type': serializer.toJson<String?>(
+        $SavedViewsTable.$convertertypen.toJson(type),
+      ),
+      'status': serializer.toJson<String?>(
+        $SavedViewsTable.$converterstatusn.toJson(status),
+      ),
+    };
+  }
+
+  SavedView copyWith({
+    int? id,
+    String? name,
+    Value<int?> subjectId = const Value.absent(),
+    List<int>? tagIds,
+    Value<ResourceType?> type = const Value.absent(),
+    Value<ResourceStatus?> status = const Value.absent(),
+  }) => SavedView(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    subjectId: subjectId.present ? subjectId.value : this.subjectId,
+    tagIds: tagIds ?? this.tagIds,
+    type: type.present ? type.value : this.type,
+    status: status.present ? status.value : this.status,
+  );
+  SavedView copyWithCompanion(SavedViewsCompanion data) {
+    return SavedView(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
+      tagIds: data.tagIds.present ? data.tagIds.value : this.tagIds,
+      type: data.type.present ? data.type.value : this.type,
+      status: data.status.present ? data.status.value : this.status,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedView(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('type: $type, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, subjectId, tagIds, type, status);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedView &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.subjectId == this.subjectId &&
+          other.tagIds == this.tagIds &&
+          other.type == this.type &&
+          other.status == this.status);
+}
+
+class SavedViewsCompanion extends UpdateCompanion<SavedView> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int?> subjectId;
+  final Value<List<int>> tagIds;
+  final Value<ResourceType?> type;
+  final Value<ResourceStatus?> status;
+  const SavedViewsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.subjectId = const Value.absent(),
+    this.tagIds = const Value.absent(),
+    this.type = const Value.absent(),
+    this.status = const Value.absent(),
+  });
+  SavedViewsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.subjectId = const Value.absent(),
+    required List<int> tagIds,
+    this.type = const Value.absent(),
+    this.status = const Value.absent(),
+  }) : name = Value(name),
+       tagIds = Value(tagIds);
+  static Insertable<SavedView> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? subjectId,
+    Expression<String>? tagIds,
+    Expression<String>? type,
+    Expression<String>? status,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (subjectId != null) 'subject_id': subjectId,
+      if (tagIds != null) 'tag_ids': tagIds,
+      if (type != null) 'type': type,
+      if (status != null) 'status': status,
+    });
+  }
+
+  SavedViewsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int?>? subjectId,
+    Value<List<int>>? tagIds,
+    Value<ResourceType?>? type,
+    Value<ResourceStatus?>? status,
+  }) {
+    return SavedViewsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      subjectId: subjectId ?? this.subjectId,
+      tagIds: tagIds ?? this.tagIds,
+      type: type ?? this.type,
+      status: status ?? this.status,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (subjectId.present) {
+      map['subject_id'] = Variable<int>(subjectId.value);
+    }
+    if (tagIds.present) {
+      map['tag_ids'] = Variable<String>(
+        $SavedViewsTable.$convertertagIds.toSql(tagIds.value),
+      );
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(
+        $SavedViewsTable.$convertertypen.toSql(type.value),
+      );
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $SavedViewsTable.$converterstatusn.toSql(status.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedViewsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('subjectId: $subjectId, ')
+          ..write('tagIds: $tagIds, ')
+          ..write('type: $type, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1162,6 +1577,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ResourcesTable resources = $ResourcesTable(this);
   late final $TagsTable tags = $TagsTable(this);
   late final $ResourceTagsTable resourceTags = $ResourceTagsTable(this);
+  late final $SavedViewsTable savedViews = $SavedViewsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1171,6 +1587,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     resources,
     tags,
     resourceTags,
+    savedViews,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1194,6 +1611,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('resource_tags', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'subjects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('saved_views', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -1224,6 +1648,24 @@ final class $$SubjectsTableReferences
     ).filter((f) => f.subjectId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_resourcesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SavedViewsTable, List<SavedView>>
+  _savedViewsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.savedViews,
+    aliasName: 'subjects__id__saved_views__subject_id',
+  );
+
+  $$SavedViewsTableProcessedTableManager get savedViewsRefs {
+    final manager = $$SavedViewsTableTableManager(
+      $_db,
+      $_db.savedViews,
+    ).filter((f) => f.subjectId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_savedViewsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1265,6 +1707,31 @@ class $$SubjectsTableFilterComposer
           }) => $$ResourcesTableFilterComposer(
             $db: $db,
             $table: $db.resources,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> savedViewsRefs(
+    Expression<bool> Function($$SavedViewsTableFilterComposer f) f,
+  ) {
+    final $$SavedViewsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savedViews,
+      getReferencedColumn: (t) => t.subjectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavedViewsTableFilterComposer(
+            $db: $db,
+            $table: $db.savedViews,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1334,6 +1801,31 @@ class $$SubjectsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> savedViewsRefs<T extends Object>(
+    Expression<T> Function($$SavedViewsTableAnnotationComposer a) f,
+  ) {
+    final $$SavedViewsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savedViews,
+      getReferencedColumn: (t) => t.subjectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavedViewsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savedViews,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SubjectsTableTableManager
@@ -1349,7 +1841,7 @@ class $$SubjectsTableTableManager
           $$SubjectsTableUpdateCompanionBuilder,
           (Subject, $$SubjectsTableReferences),
           Subject,
-          PrefetchHooks Function({bool resourcesRefs})
+          PrefetchHooks Function({bool resourcesRefs, bool savedViewsRefs})
         > {
   $$SubjectsTableTableManager(_$AppDatabase db, $SubjectsTable table)
     : super(
@@ -1378,36 +1870,61 @@ class $$SubjectsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({resourcesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (resourcesRefs) db.resources],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (resourcesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Subject,
-                      $SubjectsTable,
-                      Resource,
-                      $ResourcesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$SubjectsTableReferences
-                          ._resourcesRefsTable(db),
-                      managerFromTypedResult: (p0) => $$SubjectsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).resourcesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'subject_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({resourcesRefs = false, savedViewsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (resourcesRefs) db.resources,
+                    if (savedViewsRefs) db.savedViews,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (resourcesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Subject,
+                          $SubjectsTable,
+                          Resource,
+                          $ResourcesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SubjectsTableReferences
+                              ._resourcesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SubjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).resourcesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'subject_id',
+                          typedResults: items,
+                        ),
+                      if (savedViewsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Subject,
+                          $SubjectsTable,
+                          SavedView,
+                          $SavedViewsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SubjectsTableReferences
+                              ._savedViewsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SubjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savedViewsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'subject_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -1424,7 +1941,7 @@ typedef $$SubjectsTableProcessedTableManager =
       $$SubjectsTableUpdateCompanionBuilder,
       (Subject, $$SubjectsTableReferences),
       Subject,
-      PrefetchHooks Function({bool resourcesRefs})
+      PrefetchHooks Function({bool resourcesRefs, bool savedViewsRefs})
     >;
 typedef $$ResourcesTableCreateCompanionBuilder = ResourcesCompanion Function({
   Value<int> id,
@@ -2468,6 +2985,335 @@ typedef $$ResourceTagsTableProcessedTableManager =
       ResourceTag,
       PrefetchHooks Function({bool resourceId, bool tagId})
     >;
+typedef $$SavedViewsTableCreateCompanionBuilder = SavedViewsCompanion Function({
+  Value<int> id,
+  required String name,
+  Value<int?> subjectId,
+  required List<int> tagIds,
+  Value<ResourceType?> type,
+  Value<ResourceStatus?> status,
+});
+typedef $$SavedViewsTableUpdateCompanionBuilder = SavedViewsCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<int?> subjectId,
+  Value<List<int>> tagIds,
+  Value<ResourceType?> type,
+  Value<ResourceStatus?> status,
+});
+
+final class $$SavedViewsTableReferences
+    extends BaseReferences<_$AppDatabase, $SavedViewsTable, SavedView> {
+  $$SavedViewsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SubjectsTable _subjectIdTable(_$AppDatabase db) =>
+      db.subjects.createAlias('saved_views__subject_id__subjects__id');
+
+  $$SubjectsTableProcessedTableManager? get subjectId {
+    final $_column = $_itemColumn<int>('subject_id');
+    if ($_column == null) return null;
+    final manager = $$SubjectsTableTableManager(
+      $_db,
+      $_db.subjects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_subjectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SavedViewsTableFilterComposer
+    extends Composer<_$AppDatabase, $SavedViewsTable> {
+  $$SavedViewsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<int>, List<int>, String> get tagIds =>
+      $composableBuilder(
+        column: $table.tagIds,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<ResourceType?, ResourceType, String>
+  get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ResourceStatus?, ResourceStatus, String>
+  get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  $$SubjectsTableFilterComposer get subjectId {
+    final $$SubjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subjectId,
+      referencedTable: $db.subjects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.subjects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedViewsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavedViewsTable> {
+  $$SavedViewsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagIds => $composableBuilder(
+    column: $table.tagIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SubjectsTableOrderingComposer get subjectId {
+    final $$SubjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subjectId,
+      referencedTable: $db.subjects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.subjects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedViewsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavedViewsTable> {
+  $$SavedViewsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<int>, String> get tagIds =>
+      $composableBuilder(column: $table.tagIds, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ResourceType?, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ResourceStatus?, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  $$SubjectsTableAnnotationComposer get subjectId {
+    final $$SubjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subjectId,
+      referencedTable: $db.subjects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subjects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavedViewsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavedViewsTable,
+          SavedView,
+          $$SavedViewsTableFilterComposer,
+          $$SavedViewsTableOrderingComposer,
+          $$SavedViewsTableAnnotationComposer,
+          $$SavedViewsTableCreateCompanionBuilder,
+          $$SavedViewsTableUpdateCompanionBuilder,
+          (SavedView, $$SavedViewsTableReferences),
+          SavedView,
+          PrefetchHooks Function({bool subjectId})
+        > {
+  $$SavedViewsTableTableManager(_$AppDatabase db, $SavedViewsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedViewsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedViewsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedViewsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> subjectId = const Value.absent(),
+                Value<List<int>> tagIds = const Value.absent(),
+                Value<ResourceType?> type = const Value.absent(),
+                Value<ResourceStatus?> status = const Value.absent(),
+              }) => SavedViewsCompanion(
+                id: id,
+                name: name,
+                subjectId: subjectId,
+                tagIds: tagIds,
+                type: type,
+                status: status,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<int?> subjectId = const Value.absent(),
+                required List<int> tagIds,
+                Value<ResourceType?> type = const Value.absent(),
+                Value<ResourceStatus?> status = const Value.absent(),
+              }) => SavedViewsCompanion.insert(
+                id: id,
+                name: name,
+                subjectId: subjectId,
+                tagIds: tagIds,
+                type: type,
+                status: status,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavedViewsTable, SavedView>(table),
+                  $$SavedViewsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({subjectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (subjectId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.subjectId,
+                        referencedTable: $$SavedViewsTableReferences
+                            ._subjectIdTable(db),
+                        referencedColumn: $$SavedViewsTableReferences
+                            ._subjectIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SavedViewsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavedViewsTable,
+      SavedView,
+      $$SavedViewsTableFilterComposer,
+      $$SavedViewsTableOrderingComposer,
+      $$SavedViewsTableAnnotationComposer,
+      $$SavedViewsTableCreateCompanionBuilder,
+      $$SavedViewsTableUpdateCompanionBuilder,
+      (SavedView, $$SavedViewsTableReferences),
+      SavedView,
+      PrefetchHooks Function({bool subjectId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2479,4 +3325,6 @@ class $AppDatabaseManager {
   $$TagsTableTableManager get tags => $$TagsTableTableManager(_db, _db.tags);
   $$ResourceTagsTableTableManager get resourceTags =>
       $$ResourceTagsTableTableManager(_db, _db.resourceTags);
+  $$SavedViewsTableTableManager get savedViews =>
+      $$SavedViewsTableTableManager(_db, _db.savedViews);
 }

@@ -54,3 +54,27 @@ class ResourceTags extends Table {
 }
 
 typedef ResourceEntry = ({Resource resource, Subject subject});
+
+class IdListConverter extends TypeConverter<List<int>, String> {
+  const IdListConverter();
+
+  @override
+  List<int> fromSql(String fromDb) => (jsonDecode(fromDb) as List).cast<int>();
+
+  @override
+  String toSql(List<int> value) => jsonEncode(value);
+}
+
+/// A named filter. A null column means "any".
+class SavedViews extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+  IntColumn get subjectId => integer().nullable().references(
+    Subjects,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get tagIds => text().map(const IdListConverter())();
+  TextColumn get type => textEnum<ResourceType>().nullable()();
+  TextColumn get status => textEnum<ResourceStatus>().nullable()();
+}
