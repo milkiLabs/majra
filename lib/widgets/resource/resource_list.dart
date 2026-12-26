@@ -7,8 +7,6 @@ class ResourceList extends StatefulWidget {
   const ResourceList({
     super.key,
     this.filter = const ResourceFilter(),
-    this.subjectId,
-    this.status,
     this.initialResources,
     required this.emptyTitle,
     required this.emptyHint,
@@ -19,9 +17,6 @@ class ResourceList extends StatefulWidget {
 
   /// Without a subject in the filter, each tile shows its subject name.
   final ResourceFilter filter;
-  // Kept for existing callers. Prefer passing `filter` for new code.
-  final int? subjectId;
-  final ResourceStatus? status;
   final List<ResourceEntry>? initialResources;
   final String emptyTitle;
   final String emptyHint;
@@ -34,17 +29,13 @@ class _ResourceListState extends State<ResourceList> {
   int _visibleCount = ResourceList._pageSize;
   late Stream<List<ResourceEntry>> _resources;
 
-  ResourceFilter get _filter => widget.filter == const ResourceFilter()
-      ? ResourceFilter(subjectId: widget.subjectId, status: widget.status)
-      : widget.filter;
-
   int get _queryLimit => _visibleCount + ResourceList._pageSize;
 
   Stream<List<ResourceEntry>> _watchResources() => db.watchResources(
-    subjectId: _filter.subjectId,
-    tagIds: _filter.tagIds,
-    type: _filter.type,
-    status: _filter.status,
+    subjectId: widget.filter.subjectId,
+    tagIds: widget.filter.tagIds,
+    type: widget.filter.type,
+    status: widget.filter.status,
     limit: _queryLimit,
   );
 
@@ -57,16 +48,11 @@ class _ResourceListState extends State<ResourceList> {
   @override
   void didUpdateWidget(covariant ResourceList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_effectiveFilter(oldWidget) != _filter) {
+    if (oldWidget.filter != widget.filter) {
       _visibleCount = ResourceList._pageSize;
       _resources = _watchResources();
     }
   }
-
-  ResourceFilter _effectiveFilter(ResourceList widget) =>
-      widget.filter == const ResourceFilter()
-      ? ResourceFilter(subjectId: widget.subjectId, status: widget.status)
-      : widget.filter;
 
   void _loadNextPage() {
     setState(() {
@@ -78,7 +64,7 @@ class _ResourceListState extends State<ResourceList> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<ResourceEntry>>(
-      key: ValueKey(_filter),
+      key: ValueKey(widget.filter),
       stream: _resources,
       initialData: widget.initialResources,
       builder: (context, snapshot) {
@@ -113,7 +99,7 @@ class _ResourceListState extends State<ResourceList> {
                   return ResourceTile(
                     key: ValueKey(entry.resource.id),
                     entry: entry,
-                    showSubject: _filter.subjectId == null,
+                    showSubject: widget.filter.subjectId == null,
                   );
                 },
               ),

@@ -90,7 +90,7 @@ class SubjectPage extends StatelessWidget {
         label: const Text('Add resource'),
       ),
       body: ResourceList(
-        subjectId: subjectId,
+        filter: ResourceFilter(subjectId: subjectId),
         initialResources:
             initialResources?.every((entry) => entry.subject.id == subjectId) ??
                 false
