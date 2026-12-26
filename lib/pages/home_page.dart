@@ -1,7 +1,7 @@
 import 'package:majra/data/database.dart';
 import 'package:majra/pages/resource_page/new_resource_page.dart';
 import 'package:majra/widgets/filter_sheet.dart';
-import 'package:majra/widgets/paged_resource_list.dart';
+import 'package:majra/widgets/resource/resource_list.dart';
 import 'package:majra/widgets/watch.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -101,46 +101,76 @@ class _HomePageState extends State<HomePage> {
       ),
       body: Column(
         children: [
-          Watch<List<SavedView>>(
-            stream: db.watchSavedViews,
-            initialData: const [],
-            builder: (context, views) {
-              if (views.isEmpty) return const SizedBox.shrink();
-
-              return SizedBox(
-                height: 56,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: ChoiceChip(
-                        label: const Text('All'),
-                        selected: _filter.isEmpty,
-                        onSelected: (_) => _apply(const ResourceFilter()),
-                      ),
-                    ),
-                    for (final view in views)
-                      Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: InputChip(
-                          label: Text(view.name),
-                          selected: _filter == ResourceFilter.fromView(view),
-                          onPressed: () =>
-                              _apply(ResourceFilter.fromView(view)),
-                          onDeleted: () => _deleteView(view),
-                          deleteButtonTooltipMessage: 'Delete view',
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
+          SavedViewsList(
+            filter: _filter,
+            onApply: _apply,
+            onDelete: _deleteView,
           ),
-          Expanded(child: PagedResourceList(filter: _filter)),
+          Expanded(
+            child: ResourceList(
+              filter: _filter,
+              emptyTitle: _filter.isEmpty
+                  ? 'No resources yet'
+                  : 'No matching resources',
+              emptyHint: _filter.isEmpty
+                  ? 'Add a resource to get started.'
+                  : 'Change or clear the filter.',
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+class SavedViewsList extends StatelessWidget {
+  const new({
+    super.key,
+    required this.filter,
+    required this.onApply,
+    required this.onDelete,
+  });
+  final ResourceFilter filter;
+  final ValueChanged<ResourceFilter> onApply;
+  final ValueChanged<SavedView> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Watch<List<SavedView>>(
+      stream: db.watchSavedViews,
+      initialData: const [],
+      builder: (context, views) {
+        if (views.isEmpty) return const SizedBox.shrink();
+
+        return SizedBox(
+          height: 56,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: ChoiceChip(
+                  label: const Text('All'),
+                  selected: filter.isEmpty,
+                  onSelected: (_) => onApply(const ResourceFilter()),
+                ),
+              ),
+              for (final view in views)
+                Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: InputChip(
+                    label: Text(view.name),
+                    selected: filter == ResourceFilter.fromView(view),
+                    onPressed: () => onApply(ResourceFilter.fromView(view)),
+                    onDeleted: () => onDelete(view),
+                    deleteButtonTooltipMessage: 'Delete view',
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
