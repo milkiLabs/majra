@@ -69,6 +69,48 @@ class _HomePageState extends State<HomePage> {
     if (confirmed == true) await db.deleteView(view.id);
   }
 
+  Future<void> _renameView(SavedView view) async {
+    var editedName = view.name;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Rename saved view'),
+        content: TextFormField(
+          initialValue: view.name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Name'),
+          onChanged: (value) => editedName = value,
+          onFieldSubmitted: (value) {
+            final trimmed = value.trim();
+            if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              final trimmed = editedName.trim();
+              if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    final name = result?.trim() ?? '';
+    if (name.isEmpty || name == view.name) return;
+    final renamed = await db.renameView(view.id, name);
+    if (!renamed && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('A saved view named "$name" already exists.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -104,6 +146,7 @@ class _HomePageState extends State<HomePage> {
           SavedViewsList(
             filter: _filter,
             onApply: _apply,
+            onRename: _renameView,
             onDelete: _deleteView,
           ),
           Expanded(
@@ -128,10 +171,12 @@ class SavedViewsList extends StatelessWidget {
     super.key,
     required this.filter,
     required this.onApply,
+    required this.onRename,
     required this.onDelete,
   });
   final ResourceFilter filter;
   final ValueChanged<ResourceFilter> onApply;
+  final ValueChanged<SavedView> onRename;
   final ValueChanged<SavedView> onDelete;
 
   @override
@@ -159,12 +204,36 @@ class SavedViewsList extends StatelessWidget {
               for (final view in views)
                 Padding(
                   padding: const EdgeInsets.all(4),
-                  child: InputChip(
-                    label: Text(view.name),
-                    selected: filter == ResourceFilter.fromView(view),
-                    onPressed: () => onApply(ResourceFilter.fromView(view)),
-                    onDeleted: () => onDelete(view),
-                    deleteButtonTooltipMessage: 'Delete view',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InputChip(
+                        label: Text(view.name),
+                        selected: filter == ResourceFilter.fromView(view),
+                        onPressed: () => onApply(ResourceFilter.fromView(view)),
+                      ),
+                      PopupMenuButton<_SavedViewAction>(
+                        tooltip: 'Saved view options',
+                        onSelected: (action) {
+                          switch (action) {
+                            case _SavedViewAction.rename:
+                              onRename(view);
+                            case _SavedViewAction.delete:
+                              onDelete(view);
+                          }
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: _SavedViewAction.rename,
+                            child: Text('Rename'),
+                          ),
+                          PopupMenuItem(
+                            value: _SavedViewAction.delete,
+                            child: Text('Delete'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -175,8 +244,4 @@ class SavedViewsList extends StatelessWidget {
   }
 }
 
-// body: const ResourceList(
-//   status: ResourceStatus.inProgress,
-//   emptyTitle: 'Nothing in progress',
-//   emptyHint: 'Resources marked as in progress will show up here.',
-// ),
+enum _SavedViewAction { rename, delete }

@@ -82,4 +82,17 @@ extension SavedViewQueries on AppDatabase {
   Future<void> deleteView(int id) {
     return (delete(savedViews)..where((view) => view.id.equals(id))).go();
   }
+
+  /// Renames a saved view, returning false when another view uses [name].
+  Future<bool> renameView(int id, String name) => transaction(() async {
+    final existing = await (select(
+      savedViews,
+    )..where((view) => view.name.equals(name))).getSingleOrNull();
+    if (existing != null && existing.id != id) return false;
+
+    await (update(savedViews)..where((view) => view.id.equals(id))).write(
+      SavedViewsCompanion(name: Value(name)),
+    );
+    return true;
+  });
 }
