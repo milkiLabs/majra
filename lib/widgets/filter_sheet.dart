@@ -7,6 +7,7 @@ Future<void> showFilterSheet(
   BuildContext context, {
   required ResourceFilter filter,
   required ValueChanged<ResourceFilter> onChanged,
+  int? fixedSubjectId,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -14,15 +15,24 @@ Future<void> showFilterSheet(
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _FilterSheet(filter: filter, onChanged: onChanged),
+    builder: (_) => _FilterSheet(
+      filter: filter,
+      onChanged: onChanged,
+      fixedSubjectId: fixedSubjectId,
+    ),
   );
 }
 
 class _FilterSheet extends StatefulWidget {
-  const _FilterSheet({required this.filter, required this.onChanged});
+  const _FilterSheet({
+    required this.filter,
+    required this.onChanged,
+    this.fixedSubjectId,
+  });
 
   final ResourceFilter filter;
   final ValueChanged<ResourceFilter> onChanged;
+  final int? fixedSubjectId;
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
@@ -65,20 +75,21 @@ class _FilterSheetState extends State<_FilterSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Watch<List<Subject>>(
-            stream: db.watchSubjects,
-            initialData: const [],
-            builder: (context, subjects) => _section('Subject', [
-              for (final subject in subjects)
-                _chip(
-                  subject.name,
-                  _filter.subjectId == subject.id,
-                  (on) => _set(
-                    _filter.copyWith(subjectId: () => on ? subject.id : null),
+          if (widget.fixedSubjectId == null)
+            Watch<List<Subject>>(
+              stream: db.watchSubjects,
+              initialData: const [],
+              builder: (context, subjects) => _section('Subject', [
+                for (final subject in subjects)
+                  _chip(
+                    subject.name,
+                    _filter.subjectId == subject.id,
+                    (on) => _set(
+                      _filter.copyWith(subjectId: () => on ? subject.id : null),
+                    ),
                   ),
-                ),
-            ]),
-          ),
+              ]),
+            ),
           Watch<List<Tag>>(
             stream: () => db.watchTagsMatching(''),
             initialData: const [],
@@ -117,9 +128,11 @@ class _FilterSheetState extends State<_FilterSheet> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: _filter.isEmpty
+              onPressed:
+                  _filter == ResourceFilter(subjectId: widget.fixedSubjectId)
                   ? null
-                  : () => _set(const ResourceFilter()),
+                  : () =>
+                        _set(ResourceFilter(subjectId: widget.fixedSubjectId)),
               child: const Text('Clear all'),
             ),
           ),
